@@ -7,11 +7,19 @@
     "icon": "./assets/images/icon.png",
     "scheme": "bensaadrental",
     "userInterfaceStyle": "light",
-    "platforms": ["android"],
+    "platforms": [
+      "android"
+    ],
     "android": {
       "package": "com.bensaad.rental",
       "versionCode": 9,
-      "permissions": ["INTERNET", "READ_CONTACTS"],
+      "permissions": [
+        "INTERNET",
+        "READ_CONTACTS",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.INTERNET"
+      ],
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#1a472a",
@@ -36,6 +44,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ba7030d2-6cdc-44a8-b796-1533ea1e1c99"
+      }
+    },
+    "owner": "mobil4939"
   }
 }
