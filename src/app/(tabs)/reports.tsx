@@ -1,729 +1,125 @@
-import React, { useState } from 'react';
-import { useFocusEffect } from 'expo-router';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  Share,
-  Image,
-} from 'react-native';
-import { getInvoices, getCustomers, getEquipments } from '@/utils/database';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { ActivityIndicator, Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View, Alert } from 'react-native';
+import { getInvoices, Invoice } from '@/utils/database';
 import { COLORS, COMPANY_INFO } from '@/constants/company';
-import { formatGregorianDate, formatHijriDate } from '@/utils/date-format';
+import { formatGregorianDate } from '@/utils/date-format';
+import { formatReportNumber, getInvoiceReportDate, invoiceNet, monthKey, monthLabel, parseReportDate } from '@/utils/reporting';
 
-type ReportPeriod = 'daily' | 'weekly' | 'monthly' | 'last29';
+type DayRow = { key: string; label: string; invoices: number; revenue: number };
+type MonthRow = { key: string; invoices: number; revenue: number };
 
-const getInvoiceDate = (value: string) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-};
-
-const getPeriodStart = (period: ReportPeriod) => {
-  const now = new Date();
-  if (period === 'daily') return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (period === 'monthly') return new Date(now.getFullYear(), now.getMonth(), 1);
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  start.setDate(start.getDate() - (period === 'last29' ? 28 : 6));
-  return start;
-};
-
-const isInPeriod = (value: string, period: ReportPeriod) => {
-  const date = getInvoiceDate(value);
-  return !!date && date >= getPeriodStart(period) && date <= new Date();
-};
-
-const getInvoiceRevenue = (invoice: { total: number; subtotal: number; dayDiscount: number; cashDiscount: number }) => {
-  const subtotal = Number(invoice.subtotal) || 0;
-  const discounts = (Number(invoice.dayDiscount) || 0) + (Number(invoice.cashDiscount) || 0);
-  const recalculated = Math.max(0, subtotal - discounts);
-  return subtotal > 0 ? recalculated : Math.max(0, Number(invoice.total) || 0);
-};
-
-const formatReportNumber = (value: number) =>
-  Math.round(Number(value) || 0).toLocaleString('en-US', {
-    maximumFractionDigits: 0,
-  });
+const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 export default function ReportsScreen() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [period, setPeriod] = useState<ReportPeriod>('monthly');
-  const [periodSummary, setPeriodSummary] = useState({ invoices: 0, revenue: 0, paid: 0, pending: 0, discounts: 0 });
-  const [monthlyTotals, setMonthlyTotals] = useState<{ month: string; invoices: number; revenue: number; paid: number; discounts: number }[]>([]);
-  const [reports, setReports] = useState({
-    totalInvoices: 0,
-    totalRevenue: 0,
-    totalPaid: 0,
-    totalPending: 0,
-    totalDiscounts: 0,
-    totalCustomers: 0,
-    totalEquipments: 0,
-    averageInvoiceValue: 0,
-    completedInvoices: 0,
-    activeInvoices: 0,
-  });
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
 
-  useFocusEffect(
-    React.useCallback(() => {
-      loadReports();
-    }, [])
-  );
-
-  React.useEffect(() => {
-    loadReports();
-  }, [period]);
-
-  const loadReports = async () => {
+  const loadReports = useCallback(async () => {
     setLoading(true);
     try {
-      const invoices = await getInvoices();
-      const customers = await getCustomers();
-      const equipments = await getEquipments();
-
-      const totalPaid = invoices.reduce((sum, inv) => sum + (inv.payments ?? []).reduce((paymentSum, payment) => paymentSum + (Number(payment.amount) || 0), 0), 0);
-      const totalPending = invoices.reduce((sum, inv) => sum + (Number(inv.remaining) || 0), 0);
-      const totalDiscounts = invoices.reduce((sum, inv) => sum + (Number(inv.dayDiscount) || 0) + (Number(inv.cashDiscount) || 0), 0);
-      const totalRevenue = invoices.reduce((sum, inv) => sum + (Number(inv.total) || 0), 0);
-      const completedInvoices = invoices.filter(
-        inv => inv.status === 'completed'
-      ).length;
-      const activeInvoices = invoices.filter(
-        inv => inv.status === 'active'
-      ).length;
-
-      setReports({
-        totalInvoices: invoices.length,
-        totalRevenue,
-        totalPaid,
-        totalPending,
-        totalDiscounts,
-        totalCustomers: customers.length,
-        totalEquipments: equipments.length,
-        averageInvoiceValue:
-          invoices.length > 0 ? totalRevenue / invoices.length : 0,
-        completedInvoices,
-        activeInvoices,
-      });
-
-      const currentPeriodInvoices = invoices.filter(invoice => isInPeriod(invoice.createdAt, period));
-      const collectedInPeriod = invoices.reduce((sum, inv) => sum + (inv.payments ?? []).filter(payment => isInPeriod(payment.date, period)).reduce((paymentSum, payment) => paymentSum + (Number(payment.amount) || 0), 0), 0);
-      setPeriodSummary({
-        invoices: currentPeriodInvoices.length,
-        revenue: currentPeriodInvoices.reduce((sum, inv) => sum + (Number(inv.total) || 0), 0),
-        paid: collectedInPeriod,
-        pending: currentPeriodInvoices.reduce((sum, inv) => sum + (Number(inv.remaining) || 0), 0),
-        discounts: currentPeriodInvoices.reduce((sum, inv) => sum + (Number(inv.dayDiscount) || 0) + (Number(inv.cashDiscount) || 0), 0),
-      });
-
-      const monthMap = new Map<string, { invoices: number; revenue: number; paid: number; discounts: number }>();
-      invoices.forEach(invoice => {
-        const date = getInvoiceDate(invoice.createdAt);
-        if (!date) return;
-        const month = `${date.getFullYear()}-${date.getMonth() + 1}`;
-        const current = monthMap.get(month) || { invoices: 0, revenue: 0, paid: 0, discounts: 0 };
-        current.invoices += 1;
-        current.revenue += Number(invoice.total) || 0;
-        current.discounts += (Number(invoice.dayDiscount) || 0) + (Number(invoice.cashDiscount) || 0);
-        current.paid += (invoice.payments ?? []).filter(payment => getInvoiceDate(payment.date)?.getFullYear() === date.getFullYear() && getInvoiceDate(payment.date)?.getMonth() === date.getMonth()).reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-        monthMap.set(month, current);
-      });
-      setMonthlyTotals(
-        Array.from(monthMap.entries())
-          .map(([month, values]) => ({ month, ...values }))
-          .filter(item => {
-            const now = new Date();
-            return item.month !== `${now.getFullYear()}-${now.getMonth() + 1}`;
-          })
-          .sort((a, b) => b.month.localeCompare(a.month))
-      );
-    } catch (error) {
+      setInvoices(await getInvoices());
+    } catch {
       Alert.alert('خطأ', 'فشل تحميل التقارير');
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useFocusEffect(useCallback(() => { void loadReports(); }, [loadReports]));
+
+  const reportDate = (invoice: Invoice) => getInvoiceReportDate(invoice);
+  const now = new Date();
+  const todayKey = dateKey(now);
+  const currentMonthKey = monthKey(now);
+  const todayInvoices = invoices.filter(invoice => {
+    const date = reportDate(invoice);
+    return date ? dateKey(date) === todayKey : false;
+  });
+  const monthInvoices = invoices.filter(invoice => {
+    const date = reportDate(invoice);
+    return date ? monthKey(date) === currentMonthKey : false;
+  });
+  const dailyRows: DayRow[] = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index));
+    const key = dateKey(date);
+    const matches = invoices.filter(invoice => {
+      const report = reportDate(invoice);
+      return report ? dateKey(report) === key : false;
+    });
+    return { key, label: formatGregorianDate(date.toISOString()), invoices: matches.length, revenue: matches.reduce((sum, invoice) => sum + invoiceNet(invoice), 0) };
+  });
+  const monthMap = new Map<string, MonthRow>();
+  invoices.forEach(invoice => {
+    const date = reportDate(invoice);
+    if (!date) return;
+    const key = monthKey(date);
+    const current = monthMap.get(key) ?? { key, invoices: 0, revenue: 0 };
+    current.invoices += 1;
+    current.revenue += invoiceNet(invoice);
+    monthMap.set(key, current);
+  });
+  const months = Array.from(monthMap.values()).sort((a, b) => b.key.localeCompare(a.key));
+
+  const shareReport = async () => {
+    const content = [
+      `تقرير الإيرادات - ${COMPANY_INFO.fullName}`,
+      `اليوم: ${formatReportNumber(todayInvoices.length)} فاتورة - ${formatReportNumber(todayInvoices.reduce((sum, invoice) => sum + invoiceNet(invoice), 0))} ر.ي`,
+      `هذا الشهر: ${formatReportNumber(monthInvoices.length)} فاتورة - ${formatReportNumber(monthInvoices.reduce((sum, invoice) => sum + invoiceNet(invoice), 0))} ر.ي`,
+      '',
+      'آخر ٧ أيام:',
+      ...dailyRows.map(row => `${row.label}: ${row.invoices} فاتورة - ${formatReportNumber(row.revenue)} ر.ي`),
+    ].join('\n');
+    try { await Share.share({ message: content, title: 'تقرير الإيرادات' }); } catch { Alert.alert('خطأ', 'فشل مشاركة التقرير'); }
   };
 
-  const generateReport = () => {
-    let content = `
-╔════════════════════════════════════════════════════════════╗
-║           تقرير شامل - ${COMPANY_INFO.fullName}
-╚════════════════════════════════════════════════════════════╝
-
-التاريخ الميلادي: ${formatGregorianDate(new Date())}
-التاريخ الهجري: ${formatHijriDate(new Date())} هـ
-
-────────────────────────────────────────────────────────────
-                    ملخص الفواتير
-────────────────────────────────────────────────────────────
-
-إجمالي الفواتير:         ${reports.totalInvoices}
-  ├─ فواتير نشطة:        ${reports.activeInvoices}
-  └─ فواتير مكتملة:      ${reports.completedInvoices}
-
-────────────────────────────────────────────────────────────
-                    الملخص المالي
-────────────────────────────────────────────────────────────
-
-قيمة الفواتير:          ${formatReportNumber(periodSummary.revenue)} ر.ي
-التحصيل الفعلي:         ${formatReportNumber(periodSummary.paid)} ر.ي
-الخصومات:               ${formatReportNumber(periodSummary.discounts)} ر.ي
-المبالغ المدفوعة:        ${formatReportNumber(periodSummary.paid)} ر.ي
-المبالغ المتبقية:        ${formatReportNumber(periodSummary.pending)} ر.ي
-عدد فواتير الفترة:       ${periodSummary.invoices}
-
-────────────────────────────────────────────────────────────
-                    إحصائيات عامة
-────────────────────────────────────────────────────────────
-
-عدد العملاء:             ${reports.totalCustomers}
-عدد المعدات:             ${reports.totalEquipments}
-
-────────────────────────────────────────────────────────────
-                معلومات المؤسسة
-────────────────────────────────────────────────────────────
-
-الاسم:                  ${COMPANY_INFO.fullName}
-العنوان:                ${COMPANY_INFO.address}
-الهاتف:                 ${COMPANY_INFO.phone1} - ${COMPANY_INFO.phone2}
-البريد:                 ${COMPANY_INFO.email}
-
-════════════════════════════════════════════════════════════
-`;
-    return content;
-  };
-
-  const handleShareReport = async () => {
-    try {
-      const content = generateReport();
-      await Share.share({
-        message: content,
-        title: 'تقرير شامل',
-      });
-    } catch (error) {
-      Alert.alert('خطأ', 'فشل مشاركة التقرير');
-    }
-  };
-
-  const ReportCard = ({
-    title,
-    value,
-    icon,
-    color,
-    subtitle,
-  }: {
-    title: string;
-    value: string | number;
-    icon: string;
-    color: string;
-    subtitle?: string;
-  }) => (
-    <View style={[styles.reportCard, { borderLeftColor: color, borderTopColor: color }]}>
-      <View style={styles.reportHeader}>
-        <Text style={styles.reportIcon}>{icon}</Text>
-        <Text style={styles.reportTitle}>{title}</Text>
-      </View>
-      <Text style={[styles.reportValue, { color }]}>{value}</Text>
-      {subtitle && <Text style={styles.reportSubtitle}>{subtitle}</Text>}
-    </View>
-  );
-
-  if (loading) {
-    return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-      </View>
-    );
-  }
+  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>;
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Image source={require('../../../assets/images/ben-saad-logo.png')} style={styles.logo} resizeMode="contain" />
-        <Text style={styles.title}>التقارير</Text>
+        <View><Text style={styles.title}>تقارير الإيرادات</Text><Text style={styles.subtitle}>تصنيف الفواتير حسب تاريخها الصحيح</Text></View>
       </View>
-
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>تقرير حسب الفترة</Text>
-          <View style={styles.periodButtons}>
-            {([
-              ['daily', 'اليومي'],
-              ['weekly', 'الأسبوعي'],
-              ['monthly', 'الشهري'],
-              ['last29', 'آخر ٢٩ يوم'],
-            ] as [ReportPeriod, string][]).map(([value, label]) => (
-              <TouchableOpacity
-                key={value}
-                style={[styles.periodButton, period === value && styles.periodButtonActive]}
-                onPress={() => setPeriod(value)}
-              >
-                <Text style={[styles.periodButtonText, period === value && styles.periodButtonTextActive]}>
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-          <View style={styles.periodSummary}>
-            <Text style={styles.periodTitle}>
-              {period === 'daily' ? 'اليوم' : period === 'weekly' ? 'آخر ٧ أيام' : period === 'monthly' ? 'هذا الشهر' : 'آخر ٢٩ يومًا'}
-            </Text>
-            <Text style={styles.periodLine}>قيمة الفواتير: {periodSummary.revenue.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي</Text>
-            <Text style={styles.periodLine}>التحصيل الفعلي: {periodSummary.paid.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي</Text>
-            <Text style={styles.periodLine}>الخصومات: {periodSummary.discounts.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي</Text>
-            <Text style={styles.periodLine}>المتبقي: {periodSummary.pending.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي</Text>
-            <Text style={styles.periodLine}>عدد الفواتير: {periodSummary.invoices}</Text>
-          </View>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.summaryRow}>
+          <Summary title="إيرادات اليوم" value={todayInvoices.reduce((sum, invoice) => sum + invoiceNet(invoice), 0)} count={todayInvoices.length} color={COLORS.primary} />
+          <Summary title="إيرادات الشهر" value={monthInvoices.reduce((sum, invoice) => sum + invoiceNet(invoice), 0)} count={monthInvoices.length} color={COLORS.success} />
         </View>
 
-        {/* Financial Summary */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>الملخص المالي</Text>
-
-          <View style={styles.cardsRow}>
-            <ReportCard
-              title="قيمة الفواتير"
-              value={`${formatReportNumber(periodSummary.revenue)} ر.ي`}
-              icon="💰"
-              color={COLORS.success}
-            />
-            <ReportCard
-              title="التحصيل الفعلي"
-              value={`${formatReportNumber(periodSummary.paid)} ر.ي`}
-              icon="✅"
-              color={COLORS.primary}
-            />
-          </View>
-
-          <View style={styles.cardsRow}>
-            <ReportCard
-              title="المبالغ المتبقية"
-              value={`${formatReportNumber(periodSummary.pending)} ر.ي`}
-              icon="⏳"
-              color={COLORS.warning}
-            />
-            <ReportCard
-              title="متوسط الفاتورة"
-              value={`${formatReportNumber(periodSummary.invoices > 0 ? periodSummary.revenue / periodSummary.invoices : 0)} ر.ي`}
-              icon="📊"
-              color={COLORS.accent}
-            />
-          </View>
+        <SectionTitle title="التقرير اليومي لآخر ٧ أيام" hint="بحسب تاريخ احتساب الفاتورة" />
+        <View style={styles.card}>
+          {dailyRows.map((row, index) => <View key={row.key} style={[styles.dailyRow, index === dailyRows.length - 1 && styles.noBorder]}>
+            <View><Text style={styles.rowDate}>{row.label}</Text><Text style={styles.rowMeta}>{row.invoices} فاتورة</Text></View>
+            <Text style={styles.rowAmount}>{formatReportNumber(row.revenue)} ر.ي</Text>
+          </View>)}
         </View>
 
-        {/* Invoice Statistics */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>إحصائيات الفواتير</Text>
-
-          <View style={styles.cardsRow}>
-            <ReportCard
-              title="إجمالي الفواتير"
-              value={reports.totalInvoices}
-              icon="📋"
-              color={COLORS.primary}
-            />
-            <ReportCard
-              title="فواتير نشطة"
-              value={reports.activeInvoices}
-              icon="🔄"
-              color={COLORS.accent}
-            />
-          </View>
-
-          <View style={styles.cardsRow}>
-            <ReportCard
-              title="فواتير مكتملة"
-              value={reports.completedInvoices}
-              icon="✓"
-              color={COLORS.success}
-            />
-            <ReportCard
-              title="معدل الإنجاز"
-              value={`${
-                reports.totalInvoices > 0
-                  ? (
-                      (reports.completedInvoices / reports.totalInvoices) *
-                      100
-                    ).toLocaleString('en-US', { maximumFractionDigits: 0 })
-                  : 0
-              }%`}
-              icon="📈"
-              color={COLORS.secondary}
-            />
-          </View>
+        <SectionTitle title="تفاصيل الإيرادات الشهرية" hint="اضغط على الشهر لعرض فواتيره" />
+        <View style={styles.card}>
+          {months.length === 0 ? <Text style={styles.empty}>لا توجد فواتير محفوظة</Text> : months.map((row, index) => <TouchableOpacity key={row.key} style={[styles.monthRow, index === months.length - 1 && styles.noBorder]} onPress={() => router.push(`/monthly-revenue/${row.key}`)} activeOpacity={0.75}>
+            <View><Text style={styles.monthTitle}>{monthLabel(row.key)}</Text><Text style={styles.rowMeta}>{row.invoices} فاتورة</Text></View>
+            <View style={styles.monthRight}><Text style={styles.monthAmount}>{formatReportNumber(row.revenue)} ر.ي</Text><Text style={styles.openText}>عرض التفاصيل ›</Text></View>
+          </TouchableOpacity>)}
         </View>
 
-        {/* General Statistics */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>الإحصائيات العامة</Text>
-
-          <View style={styles.cardsRow}>
-            <ReportCard
-              title="عدد العملاء"
-              value={reports.totalCustomers}
-              icon="👥"
-              color={COLORS.primary}
-            />
-            <ReportCard
-              title="عدد المعدات"
-              value={reports.totalEquipments}
-              icon="🔧"
-              color={COLORS.accent}
-            />
-          </View>
-
-          <ReportCard
-            title="إجمالي الإيرادات العامة (كامل فترة العمل)"
-            value={`${formatReportNumber(reports.totalRevenue)} ر.ي`}
-            icon="🏦"
-            color={COLORS.success}
-            subtitle="المدفوع + المتبقي لجميع الفواتير"
-          />
-        </View>
-
-        {/* Detailed Report */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>التقرير التفصيلي</Text>
-
-          <View style={styles.detailedReport}>
-            <View style={styles.reportRow}>
-              <Text style={styles.reportLabel}>إجمالي الفواتير:</Text>
-              <Text style={styles.reportValue}>
-                {reports.totalInvoices} فاتورة
-              </Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.reportRow}>
-              <Text style={styles.reportLabel}>إجمالي الإيرادات:</Text>
-              <Text style={[styles.reportValue, { color: COLORS.success }]}>
-                {formatReportNumber(reports.totalRevenue)} ر.ي
-              </Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.reportRow}>
-              <Text style={styles.reportLabel}>المبالغ المدفوعة:</Text>
-              <Text style={[styles.reportValue, { color: COLORS.primary }]}>
-                {formatReportNumber(periodSummary.paid)} ر.ي
-              </Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.reportRow}>
-              <Text style={styles.reportLabel}>المبالغ المتبقية:</Text>
-              <Text style={[styles.reportValue, { color: COLORS.danger }]}>
-                {formatReportNumber(periodSummary.pending)} ر.ي
-              </Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.reportRow}>
-              <Text style={styles.reportLabel}>نسبة الدفع:</Text>
-              <Text style={[styles.reportValue, { color: COLORS.accent }]}>
-                {periodSummary.revenue > 0
-                  ? (
-                      (periodSummary.paid / periodSummary.revenue) *
-                      100
-                    ).toFixed(1)
-                  : 0}
-                %
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>إجمالي الأشهر السابقة</Text>
-          <View style={styles.monthsBox}>
-            {monthlyTotals.length === 0 ? (
-              <Text style={styles.emptyMonths}>لا توجد فواتير محفوظة</Text>
-            ) : monthlyTotals.map(item => (
-              <View key={item.month} style={styles.monthRow}>
-                <View>
-                  <Text style={styles.monthName}>{item.month}</Text>
-                  <Text style={styles.monthMeta}>{item.invoices} فاتورة</Text>
-                </View>
-                <View style={styles.monthAmounts}>
-                  <Text style={styles.monthRevenue}>{formatReportNumber(item.revenue)} ر.ي</Text>
-                  <Text style={styles.monthPaid}>مدفوع: {formatReportNumber(item.paid)} ر.ي</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Actions */}
-        <View style={styles.section}>
-          <TouchableOpacity
-            style={styles.shareButton}
-            onPress={handleShareReport}
-          >
-            <Text style={styles.shareIcon}>📤</Text>
-            <Text style={styles.shareText}>مشاركة التقرير</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.refreshButton}
-            onPress={loadReports}
-          >
-            <Text style={styles.refreshIcon}>🔄</Text>
-            <Text style={styles.refreshText}>تحديث البيانات</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            آخر تحديث: {new Date().toLocaleTimeString('ar-SA')}
-          </Text>
-        </View>
+        <TouchableOpacity style={styles.shareButton} onPress={shareReport}><Text style={styles.shareText}>مشاركة تقرير الإيرادات</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.refreshButton} onPress={() => void loadReports()}><Text style={styles.refreshText}>تحديث البيانات</Text></TouchableOpacity>
       </ScrollView>
     </View>
   );
 }
 
+function Summary({ title, value, count, color }: { title: string; value: number; count: number; color: string }) {
+  return <View style={[styles.summaryCard, { borderTopColor: color }]}><Text style={styles.summaryTitle}>{title}</Text><Text style={[styles.summaryAmount, { color }]}>{formatReportNumber(value)} <Text style={styles.currency}>ر.ي</Text></Text><Text style={styles.summaryCount}>{count} فاتورة</Text></View>;
+}
+function SectionTitle({ title, hint }: { title: string; hint: string }) { return <View style={styles.sectionTitleWrap}><Text style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionHint}>{hint}</Text></View>; }
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.light,
-  },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  header: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    gap: 12,
-  },
-  logo: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#000',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  content: {
-    flex: 1,
-    padding: 16,
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.primary,
-    marginBottom: 12,
-  },
-  cardsRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 12,
-  },
-  periodButtons: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 12,
-  },
-  periodButton: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  periodButtonActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  periodButtonText: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  periodButtonTextActive: {
-    color: '#fff',
-  },
-  periodSummary: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.success,
-    padding: 14,
-  },
-  periodTitle: {
-    color: COLORS.primary,
-    fontSize: 15,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  periodLine: {
-    color: COLORS.secondary,
-    fontSize: 13,
-    marginBottom: 5,
-  },
-  monthsBox: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 12,
-  },
-  monthRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    paddingVertical: 10,
-  },
-  monthName: {
-    color: COLORS.primary,
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  monthMeta: {
-    color: COLORS.secondary,
-    fontSize: 11,
-    marginTop: 3,
-  },
-  monthAmounts: {
-    alignItems: 'flex-end',
-  },
-  monthRevenue: {
-    color: COLORS.success,
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  monthPaid: {
-    color: COLORS.secondary,
-    fontSize: 11,
-    marginTop: 3,
-  },
-  emptyMonths: {
-    color: COLORS.secondary,
-    textAlign: 'center',
-    paddingVertical: 12,
-  },
-  reportCard: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    borderLeftWidth: 4,
-    borderTopWidth: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  reportHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  reportIcon: {
-    fontSize: 24,
-    marginRight: 8,
-  },
-  reportTitle: {
-    fontSize: 12,
-    color: COLORS.secondary,
-    fontWeight: '500',
-    flex: 1,
-  },
-  reportValue: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  reportSubtitle: {
-    fontSize: 11,
-    color: COLORS.secondary,
-  },
-  detailedReport: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.accent,
-  },
-  reportRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  reportLabel: {
-    fontSize: 13,
-    color: COLORS.secondary,
-    fontWeight: '500',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    marginVertical: 8,
-  },
-  shareButton: {
-    backgroundColor: COLORS.accent,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  shareIcon: {
-    fontSize: 18,
-    marginRight: 8,
-  },
-  shareText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  refreshButton: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  refreshIcon: {
-    fontSize: 18,
-    marginRight: 8,
-  },
-  refreshText: {
-    color: COLORS.primary,
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  footer: {
-    alignItems: 'center',
-    paddingVertical: 20,
-  },
-  footerText: {
-    fontSize: 12,
-    color: COLORS.secondary,
-  },
+  container: { flex: 1, backgroundColor: COLORS.light }, center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.light },
+  header: { backgroundColor: COLORS.primary, padding: 16, flexDirection: 'row-reverse', alignItems: 'center', gap: 12, borderBottomWidth: 4, borderBottomColor: COLORS.accent }, logo: { width: 54, height: 54, borderRadius: 14, backgroundColor: '#fff' }, title: { color: '#fff', fontSize: 22, fontWeight: 'bold', textAlign: 'right' }, subtitle: { color: '#C5D2DE', fontSize: 10, marginTop: 4, textAlign: 'right' },
+  content: { padding: 14, paddingBottom: 32 }, summaryRow: { flexDirection: 'row', gap: 10, marginBottom: 22 }, summaryCard: { flex: 1, backgroundColor: '#fff', borderRadius: 14, padding: 13, borderTopWidth: 4, elevation: 2 }, summaryTitle: { color: COLORS.secondary, fontSize: 11, fontWeight: 'bold', textAlign: 'right' }, summaryAmount: { fontSize: 19, fontWeight: '900', textAlign: 'right', marginTop: 8 }, currency: { fontSize: 10 }, summaryCount: { color: COLORS.secondary, fontSize: 10, textAlign: 'right', marginTop: 5 },
+  sectionTitleWrap: { marginBottom: 9, marginTop: 4 }, sectionTitle: { color: COLORS.primary, fontSize: 16, fontWeight: 'bold', textAlign: 'right' }, sectionHint: { color: COLORS.secondary, fontSize: 10, textAlign: 'right', marginTop: 3 }, card: { backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 13, marginBottom: 22, elevation: 2 }, dailyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.gray }, noBorder: { borderBottomWidth: 0 }, rowDate: { color: COLORS.dark, fontSize: 12, fontWeight: 'bold', textAlign: 'right' }, rowMeta: { color: COLORS.secondary, fontSize: 10, marginTop: 3, textAlign: 'right' }, rowAmount: { color: COLORS.primary, fontSize: 13, fontWeight: '900' }, monthRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: COLORS.gray }, monthTitle: { color: COLORS.primary, fontSize: 14, fontWeight: 'bold', textAlign: 'right' }, monthRight: { alignItems: 'flex-start' }, monthAmount: { color: COLORS.success, fontSize: 14, fontWeight: '900' }, openText: { color: COLORS.secondary, fontSize: 10, marginTop: 3 }, empty: { color: COLORS.secondary, textAlign: 'center', padding: 18 }, shareButton: { backgroundColor: COLORS.accent, borderRadius: 11, paddingVertical: 13, alignItems: 'center', marginBottom: 10 }, shareText: { color: '#fff', fontSize: 13, fontWeight: 'bold' }, refreshButton: { backgroundColor: '#fff', borderWidth: 1, borderColor: COLORS.border, borderRadius: 11, paddingVertical: 12, alignItems: 'center' }, refreshText: { color: COLORS.primary, fontSize: 13, fontWeight: 'bold' },
 });

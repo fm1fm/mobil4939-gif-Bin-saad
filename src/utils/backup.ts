@@ -31,7 +31,9 @@ export const createBackupPayload = async (): Promise<BackupPayload> => ({
 
 export const createBackupFile = async (): Promise<string> => {
   const payload = await createBackupPayload();
-  const fileName = 'mn_2026-11-16.json';
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}-${String(now.getMinutes()).padStart(2, '0')}-${String(now.getSeconds()).padStart(2, '0')}`;
+  const fileName = `${stamp}.json`;
   const filePath = `${FileSystem.documentDirectory}${fileName}`;
   await FileSystem.writeAsStringAsync(filePath, JSON.stringify(payload, null, 2), {
     encoding: FileSystem.EncodingType.UTF8,
@@ -51,7 +53,8 @@ export const getDailyBackupFolder = () => AsyncStorage.getItem(BACKUP_FOLDER_KEY
 
 export const saveBackupToFolder = async (directoryUri: string, date = new Date()): Promise<string> => {
   const payload = await createBackupPayload();
-  const fileName = 'mn_2026-11-16';
+  const stamp = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}_${String(date.getHours()).padStart(2, '0')}-${String(date.getMinutes()).padStart(2, '0')}-${String(date.getSeconds()).padStart(2, '0')}`;
+  const fileName = stamp;
   const fileUri = await FileSystem.StorageAccessFramework.createFileAsync(directoryUri, fileName, 'application/json');
   await FileSystem.StorageAccessFramework.writeAsStringAsync(fileUri, JSON.stringify(payload, null, 2));
   return fileUri;

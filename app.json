@@ -12,7 +12,7 @@
     ],
     "android": {
       "package": "com.bensaad.rental",
-      "versionCode": 9,
+      "versionCode": 10,
       "permissions": [
         "INTERNET",
         "READ_CONTACTS",

@@ -62,6 +62,8 @@ export interface Invoice {
   payments: Payment[];
   notes: string;
   createdAt: string;
+  /** تاريخ اكتمال سداد الفاتورة بالكامل، ويستخدم لتصنيف التقارير الشهرية. */
+  completionDate?: string;
   status: 'active' | 'completed' | 'cancelled';
 }
 
@@ -185,6 +187,7 @@ export const normalizeInvoice = (raw: unknown, index = 0): Invoice => {
     payments: normalizedPayments,
     notes: safeString(pick('notes', 'note')),
     createdAt: safeString(pick('createdAt', 'date', 'invoiceDate'), new Date().toISOString()),
+    completionDate: safeString(pick('completionDate', 'completedAt', 'paidAt')) || undefined,
     status,
   };
 };
@@ -337,6 +340,7 @@ export const addInvoice = async (invoice: Omit<Invoice, 'id' | 'createdAt'>) => 
       items: normalizedItems,
       id: Date.now().toString(),
       createdAt: new Date().toISOString(),
+      completionDate: paymentComplete ? completionDate : undefined,
     };
     newInvoice.remaining = Math.max(0, newInvoice.total - newInvoice.paid);
     newInvoice.status = paymentComplete && newInvoice.total > 0 ? 'completed' : 'active';
@@ -376,12 +380,14 @@ export const updateInvoice = async (id: string, updates: Partial<Invoice>) => {
     const invoices = await getInvoices();
     const index = invoices.findIndex(i => i.id === id);
     if (index !== -1) {
-      const nextInvoice = { ...invoices[index], ...updates };
+      const previousInvoice = invoices[index];
+      const nextInvoice = { ...previousInvoice, ...updates };
       const paymentComplete = nextInvoice.status !== 'cancelled'
         && nextInvoice.total > 0
         && nextInvoice.paid >= nextInvoice.total;
-      if (paymentComplete) {
-        const completionDate = new Date().toISOString();
+      if (paymentComplete && !nextInvoice.completionDate && previousInvoice.status !== 'completed') {
+        nextInvoice.completionDate = new Date().toISOString();
+        const completionDate = nextInvoice.completionDate;
         nextInvoice.items = nextInvoice.items.map(item => {
           const returnedPieces = Math.max(0, Math.min(item.pieces, item.returnedPieces ?? 0));
           const remainingPieces = Math.max(0, item.pieces - returnedPieces);
@@ -422,7 +428,15 @@ export const addPayment = async (invoiceId: string, payment: Omit<Payment, 'id'>
   const paid = payments.reduce((sum, item) => sum + item.amount, 0);
   const remaining = Math.max(0, invoice.total - paid);
   const allItemsReturned = invoice.items.every(item => (item.returnedPieces ?? item.pieces) >= item.pieces);
-  invoices[index] = { ...invoice, payments, paid, remaining, status: allItemsReturned && paid >= invoice.total && invoice.total > 0 ? 'completed' : 'active' };
+  const completedNow = allItemsReturned && paid >= invoice.total && invoice.total > 0;
+  invoices[index] = {
+    ...invoice,
+    payments,
+    paid,
+    remaining,
+    status: completedNow ? 'completed' : 'active',
+    completionDate: completedNow && invoice.status !== 'completed' ? new Date().toISOString() : invoice.completionDate,
+  };
   await AsyncStorage.setItem('invoices', JSON.stringify(invoices));
   return invoices[index];
 };
