@@ -39,7 +39,8 @@
           "resizeMode": "contain"
         }
       ],
-      "expo-file-system"
+      "expo-file-system",
+      "./withArm64Only"
     ],
     "experiments": {
       "typedRoutes": true,

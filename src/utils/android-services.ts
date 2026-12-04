@@ -70,7 +70,7 @@ export const formatInvoiceForWhatsApp = (invoice: Invoice): string => {
     '',
     '',
     '💰 *الملخص المالي*',
-    `• الإجمالي قبل الخصم: ${formatMoney(invoice.subtotal)} ر.ي`,
+    `• إجمالي الايجار: ${formatMoney(invoice.subtotal)} ر.ي`,
     invoice.dayDiscount > 0
       ? `• خصم المدة: ${arabicDigits(invoice.dayDiscountDays)} يوم - ${formatMoney(invoice.dayDiscount)} ر.ي`
       : '• خصم المدة: ٠ يوم - ٠ ر.ي',
@@ -141,7 +141,7 @@ export const formatInvoiceToText = (invoice: Invoice): string => {
   lines.push('────────────────────────────────────────────────────────────');
   lines.push('الملخص المالي');
   lines.push('────────────────────────────────────────────────────────────');
-  lines.push(`الإجمالي قبل الخصم: ${invoice.subtotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي`);
+  lines.push(`إجمالي الايجار: ${invoice.subtotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي`);
   if (invoice.dayDiscount > 0) {
     lines.push(
       `خصم المدة: ${invoice.dayDiscountDays} يوم -${invoice.dayDiscount.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي`
@@ -317,21 +317,21 @@ const invoicePdfHtml = async (invoice: Invoice) => {
   const paymentStatus = invoice.remaining <= 0 ? 'مكتملة' : invoice.paid > 0 ? 'مدفوعة جزئياً' : 'معلقة';
   return `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
     @page { size:A4; margin:0; } * { box-sizing:border-box; } html, body { width:210mm; height:297mm; } body { margin:0; padding:7mm 10mm; background:#f2f5f8; font-family:Arial,sans-serif; color:#162534; direction:rtl; font-size:8px; overflow:hidden; }
-    .paper { background:#fff; border-radius:10px; padding:9px 11px 7px; height:283mm; overflow:hidden; page-break-after:avoid; } .top { display:flex; align-items:center; justify-content:space-between; padding:8px; background:#0b1f33; border-radius:8px; border-bottom:3px solid #ff8a1f; }
-    .brand { display:flex; align-items:center; gap:8px; color:#fff; } .brand img { width:42px; height:42px; object-fit:contain; background:#fff; border-radius:8px; } h1 { margin:0; font-size:15px; color:#fff; } .sub { color:#c5d2de; font-size:8px; margin-top:3px; }
+    .paper { background:#fff; border-radius:10px; padding:9px 11px 7px; height:283mm; overflow:hidden; page-break-after:avoid; } .top { display:flex; align-items:center; justify-content:space-between; padding:8px; background:#8FC7F2; border-radius:8px; border-bottom:3px solid #B9DDF7; }
+    .brand { display:flex; align-items:center; gap:8px; color:#17324D; } .brand img { width:42px; height:42px; object-fit:contain; background:#fff; border-radius:8px; } h1 { margin:0; font-size:15px; color:#17324D; } .sub { color:#355B78; font-size:8px; margin-top:3px; }
     .status { color:#fff; background:#1f9d72; border-radius:12px; padding:4px 8px; font-size:8px; } .meta { display:flex; gap:6px; margin-top:7px; } .metaCard { flex:1; background:#f2f5f8; border-radius:6px; padding:6px 8px; text-align:right; } .metaCard b { display:block; margin-top:3px; font-size:9px; color:#0b1f33; }
-    .section { margin-top:6px; background:#fff; border:1px solid #e7edf2; border-radius:7px; padding:6px 8px; page-break-inside:avoid; } .sectionTitle { font-weight:bold; font-size:9px; margin-bottom:4px; color:#0b1f33; border-right:2px solid #ff8a1f; padding-right:5px; }
+    .section { margin-top:6px; background:#fff; border:1px solid #e7edf2; border-radius:7px; padding:6px 8px; page-break-inside:avoid; } .sectionTitle { font-weight:bold; font-size:9px; margin-bottom:4px; color:#0b1f33; border-right:2px solid #8FC7F2; padding-right:5px; }
     .two { display:flex; gap:24px; } .two > div { flex:1; display:flex; justify-content:space-between; padding:3px 0; } .label { color:#8a8a8a; } .value { font-weight:bold; }
-    .period { background:#eef6fb; } table { width:100%; border-collapse:collapse; } th { background:#0b1f33; color:#fff; font-weight:normal; padding:4px 4px; text-align:right; } td { padding:4px 4px; border-bottom:1px solid #e7edf2; text-align:right; } td:last-child, th:last-child { text-align:left; }
+    .period { background:#F2F9FE; } table { width:100%; border-collapse:collapse; } th { background:#8FC7F2; color:#17324D; font-weight:normal; padding:4px 4px; text-align:right; } td { padding:4px 4px; border-bottom:1px solid #e7edf2; text-align:right; } td:last-child, th:last-child { text-align:left; }
     .finance .line { display:flex; justify-content:space-between; padding:2px 0; } .finance .total { border-top:1px solid #dfd8cb; margin-top:2px; padding-top:5px; font-size:11px; font-weight:bold; } .green { color:#13865e; } .red { color:#bd514d; } .notes { background:#fffbea; border:1px solid #f0e1a6; }
-    .footer { margin-top:6px; padding-top:5px; border-top:2px solid #ff8a1f; text-align:center; color:#60758a; line-height:1.35; } .footer b { color:#0b1f33; font-size:9px; }
+    .footer { margin-top:6px; padding-top:5px; border-top:2px solid #8FC7F2; text-align:center; color:#60758a; line-height:1.35; } .footer b { color:#0b1f33; font-size:9px; }
   </style></head><body><div class="paper">
     <div class="top"><div class="brand"><img src="${logoDataUri || COMPANY_LOGO_DATA_URI}" /><div><h1>${escapeHtml(company.fullName)}</h1><div class="sub">${escapeHtml(company.activity)}</div></div></div><div class="status">${paymentStatus}</div></div>
     <div class="meta"><div class="metaCard"><span class="label">رقم الفاتورة</span><b>${formatInvoiceNumber(invoice.id)}</b></div><div class="metaCard"><span class="label">تاريخ الإصدار</span><b>${formatDateForWhatsApp(invoice.createdAt)}</b></div><div class="metaCard"><span class="label">مدة الإيجار</span><b>${invoice.days} يوم</b></div></div>
     <div class="section"><div class="sectionTitle">بيانات العميل</div><div class="two"><div><span class="label">الاسم</span><span class="value">${escapeHtml(invoice.customerName)}</span></div><div><span class="label">الهاتف</span><span class="value">${escapeHtml(invoice.customerPhone)}</span></div></div></div>
     <div class="section period"><div class="sectionTitle">فترة الإيجار</div><div class="two"><div><span class="label">من</span><span class="value">${formatDateForWhatsApp(invoice.startDate)}</span></div><div><span class="label">إلى</span><span class="value">${formatDateForWhatsApp(invoice.endDate)}</span></div></div></div>
     <div class="section"><div class="sectionTitle">المعدات المستأجرة</div><table><thead><tr><th>#</th><th>المعدة</th><th>الكمية</th><th>السعر الافتراضي</th><th>سعر التأجير</th><th>الإجمالي</th></tr></thead><tbody>${invoice.items.map((item,index) => `<tr><td>${index+1}</td><td>${escapeHtml(item.equipmentName)}</td><td>${item.pieces}</td><td>${money(getItemDefaultDailyRate(item))}</td><td>${money(item.dailyRate)}</td><td>${money(getInvoiceItemCharge(item, invoice, new Date()))}</td></tr>`).join('') || '<tr><td colspan="6">لا توجد معدات</td></tr>'}</tbody></table></div>
-    <div class="section finance"><div class="sectionTitle">الملخص المالي</div><div class="line"><span>الإجمالي قبل الخصم</span><b>${money(invoice.subtotal)} ر.ي</b></div><div class="line"><span>خصم الأيام (${invoice.dayDiscountDays} يوم)</span><b class="red">-${money(invoice.dayDiscount)} ر.ي</b></div><div class="line"><span>خصم نقدي</span><b class="red">-${money(invoice.cashDiscount)} ر.ي</b></div><div class="line total"><span>الإجمالي النهائي</span><b>${money(invoice.total)} ر.ي</b></div><div class="line"><span>المبلغ المدفوع</span><b class="green">${money(invoice.paid)} ر.ي</b></div><div class="line"><span>${invoice.remaining <= 0 ? 'الحالة المالية' : 'المبلغ المتبقي'}</span><b class="red">${invoice.remaining <= 0 ? 'مسددة' : money(invoice.remaining) + ' ر.ي'}</b></div></div>
+    <div class="section finance"><div class="sectionTitle">الملخص المالي</div><div class="line"><span>إجمالي الايجار</span><b>${money(invoice.subtotal)} ر.ي</b></div><div class="line"><span>خصم الأيام (${invoice.dayDiscountDays} يوم)</span><b class="red">-${money(invoice.dayDiscount)} ر.ي</b></div><div class="line"><span>خصم نقدي</span><b class="red">-${money(invoice.cashDiscount)} ر.ي</b></div><div class="line total"><span>الإجمالي النهائي</span><b>${money(invoice.total)} ر.ي</b></div><div class="line"><span>المبلغ المدفوع</span><b class="green">${money(invoice.paid)} ر.ي</b></div><div class="line"><span>${invoice.remaining <= 0 ? 'الحالة المالية' : 'المبلغ المتبقي'}</span><b class="red">${invoice.remaining <= 0 ? 'مسددة' : money(invoice.remaining) + ' ر.ي'}</b></div></div>
     ${invoice.notes ? `<div class="section notes"><div class="sectionTitle">ملاحظات</div><div>${escapeHtml(invoice.notes)}</div></div>` : ''}
     <div class="footer"><b>${escapeHtml(company.fullName)}</b><br/>📍 ${escapeHtml(company.address)}<br/>☎ ${escapeHtml(company.phone1)} - ${escapeHtml(company.phone2)}<br/>${escapeHtml(company.footerText)}</div>
   </div></body></html>`;

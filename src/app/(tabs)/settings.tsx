@@ -18,6 +18,7 @@ export default function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [companySettings, setCompanySettings] = useState<CompanySettings>(DEFAULT_COMPANY_SETTINGS);
   const [headerSaving, setHeaderSaving] = useState(false);
+  const [headerExpanded, setHeaderExpanded] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(NOTIFICATIONS_KEY).then(value => {
@@ -138,6 +139,12 @@ export default function SettingsScreen() {
 
         <Text style={styles.groupTitle}>بيانات ترويسة الفاتورة</Text>
         <View style={styles.card}>
+          <TouchableOpacity style={styles.headerToggle} onPress={() => setHeaderExpanded(value => !value)} activeOpacity={0.75}>
+            <View style={styles.rowIcon}><Text>🧾</Text></View>
+            <View style={styles.rowText}><Text style={styles.rowTitle}>تعديل بيانات الترويسة</Text><Text style={styles.rowHint}>الشعار وبيانات المؤسسة الظاهرة في الفاتورة</Text></View>
+            <Text style={styles.chevron}>{headerExpanded ? '⌃' : '‹'}</Text>
+          </TouchableOpacity>
+          {headerExpanded && <View style={styles.headerEditor}>
           <View style={styles.logoEditor}>
             <Image source={companySettings.logoUri ? { uri: companySettings.logoUri } : require('../../../assets/images/ben-saad-logo.png')} style={styles.logoPreview} resizeMode="contain" />
             <View style={styles.logoEditorText}><Text style={styles.rowTitle}>شعار المؤسسة</Text><Text style={styles.rowHint}>يظهر في الفاتورة وملف PDF</Text><TouchableOpacity style={styles.chooseLogoBtn} onPress={chooseLogo}><Text style={styles.chooseLogoText}>اختيار شعار من الهاتف</Text></TouchableOpacity></View>
@@ -150,6 +157,7 @@ export default function SettingsScreen() {
           <HeaderInput label="البريد الإلكتروني" value={companySettings.email} onChangeText={value => updateHeader('email', value)} keyboardType="email-address" />
           <HeaderInput label="نص أسفل الفاتورة" value={companySettings.footerText} onChangeText={value => updateHeader('footerText', value)} />
           <TouchableOpacity style={styles.saveHeaderBtn} onPress={saveHeader} disabled={headerSaving}><Text style={styles.saveHeaderText}>{headerSaving ? 'جارٍ الحفظ...' : 'حفظ بيانات الترويسة'}</Text></TouchableOpacity>
+          </View>}
         </View>
 
         <Text style={styles.groupTitle}>النسخ الاحتياطي اليومي</Text>
@@ -204,6 +212,8 @@ const styles = StyleSheet.create({
   groupTitle: { color: COLORS.primary, fontSize: 14, fontWeight: 'bold', textAlign: 'right', marginBottom: 8, marginTop: 4 },
   card: { backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 13, marginBottom: 18, elevation: 2 },
   settingRow: { flexDirection: 'row', alignItems: 'center', minHeight: 70 },
+  headerToggle: { flexDirection: 'row', alignItems: 'center', minHeight: 70 },
+  headerEditor: { borderTopWidth: 1, borderTopColor: COLORS.gray, paddingTop: 4 },
   action: { flexDirection: 'row', alignItems: 'center', minHeight: 72, borderBottomWidth: 1, borderBottomColor: COLORS.gray },
   lastAction: { borderBottomWidth: 0 },
   rowIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#EEF6FB', alignItems: 'center', justifyContent: 'center', marginRight: 10 },

@@ -65,6 +65,9 @@ export default function InvoicesScreen() {
     );
   };
 
+  const activeCount = invoices.filter(inv => inv.status === 'active').length;
+  const completedCount = invoices.filter(inv => inv.status === 'completed').length;
+
   const filteredInvoices = invoices.filter(inv => {
     if (inv.status !== filter) return false;
     const query = searchText.trim().toLowerCase();
@@ -110,7 +113,7 @@ export default function InvoicesScreen() {
                 filter === f && styles.filterTextActive,
               ]}
             >
-              {f === 'active' ? 'نشطة' : 'مكتملة'}
+              {f === 'active' ? 'نشطة' : 'مكتملة'} ({f === 'active' ? activeCount : completedCount})
             </Text>
           </TouchableOpacity>
         ))}

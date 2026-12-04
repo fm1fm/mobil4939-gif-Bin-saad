@@ -72,6 +72,8 @@ export default function InvoiceDetailsScreen() {
   };
   const paymentMethodLabel = (method: Payment['method']) => method === 'cash' ? 'نقدي' : method === 'transfer' ? 'تحويل بنكي' : method === 'card' ? 'بطاقة' : 'أخرى';
 
+  const dailyRentalTotal = invoice?.items.reduce((sum, item) => sum + item.dailyRate * item.pieces, 0) ?? 0;
+
   const formatDate = (dateString: string) => {
     return formatGregorianDate(dateString);
   };
@@ -130,7 +132,7 @@ ${item.equipmentName}
                       الملخص المالي
 ───────────────────────────────────────────────────────────
 
-الإجمالي قبل الخصم:    ${invoice.subtotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي
+إجمالي الايجار:    ${invoice.subtotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي
 خصم الأيام:            ${invoice.dayDiscountDays} يوم - ${invoice.dayDiscount.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي
 الخصم النقدي:          ${invoice.cashDiscount.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي
 ───────────────────────────────────────────────────────────
@@ -286,7 +288,7 @@ ${item.equipmentName}
         <View style={styles.metaRow}>
           <View style={styles.metaCard}><Text style={styles.metaLabel}>رقم الفاتورة</Text><Text style={styles.metaValue}>{formatInvoiceNumber(invoice.id)}</Text></View>
           <View style={styles.metaCard}><Text style={styles.metaLabel}>تاريخ الإصدار</Text><Text style={styles.metaValue}>{formatDate(invoice.createdAt)}</Text></View>
-          <View style={styles.metaCard}><Text style={styles.metaLabel}>مدة الإيجار</Text><Text style={styles.metaValue}>{invoice.days} يوم</Text></View>
+          <View style={styles.metaCard}><Text style={styles.metaLabel}>مدة الإيجار</Text><Text style={styles.metaValue}>{invoice.days} يوم</Text><Text style={styles.metaSubValue}>{dailyRentalTotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي / يوم</Text></View>
         </View>
 
         {/* Customer Info */}
@@ -315,7 +317,7 @@ ${item.equipmentName}
           </View>
           <View style={[styles.infoRow, styles.highlightRow]}>
             <Text style={styles.label}>المدة:</Text>
-            <Text style={styles.highlightValue}>{invoice.days} يوم</Text>
+            <Text style={styles.highlightValue}>{invoice.days} يوم · إجمالي الإيجار اليومي: {dailyRentalTotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي</Text>
           </View>
         </View>
 
@@ -350,7 +352,7 @@ ${item.equipmentName}
           <Text style={styles.sectionTitle}>الملخص المالي</Text>
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>الإجمالي قبل الخصم:</Text>
+            <Text style={styles.summaryLabel}>إجمالي الايجار:</Text>
             <Text style={styles.summaryValue}>
               {invoice.subtotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي
             </Text>
@@ -614,6 +616,7 @@ const styles = StyleSheet.create({
   metaCard: { flex: 1, backgroundColor: '#fff', borderRadius: 8, padding: 7 },
   metaLabel: { color: '#888', fontSize: 10 },
   metaValue: { color: COLORS.dark, fontSize: 11, fontWeight: 'bold', marginTop: 5 },
+  metaSubValue: { color: COLORS.primary, fontSize: 10, fontWeight: 'bold', marginTop: 3 },
   tableHeader: { flexDirection: 'row', backgroundColor: COLORS.primary, borderRadius: 5, paddingVertical: 7, alignItems: 'center' },
   tableRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: COLORS.gray, paddingVertical: 8 },
   tableHeaderCell: { flex: 1, color: '#C5D2DE', fontSize: 9, textAlign: 'center' },
