@@ -3,8 +3,9 @@ const { withAppBuildGradle, withGradleProperties } = require('@expo/config-plugi
 module.exports = function withArm64Only(config) {
   config = withGradleProperties(config, config => {
     const properties = config.modResults;
-    if (!properties.some(item => item.key === 'android.enableProguardInReleaseBuilds')) {
-      properties.push({ type: 'property', key: 'android.enableProguardInReleaseBuilds', value: 'true' });
+    if (!properties.some(item => item.key === 'android.enableMinifyInReleaseBuilds')) {
+      properties.push({ type: 'property', key: 'android.enableMinifyInReleaseBuilds', value: 'true' });
+      properties.push({ type: 'property', key: 'android.enableShrinkResourcesInReleaseBuilds', value: 'true' });
     }
     return config;
   });
