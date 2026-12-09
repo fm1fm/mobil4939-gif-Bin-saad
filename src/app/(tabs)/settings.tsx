@@ -42,7 +42,7 @@ export default function SettingsScreen() {
       const folder = await chooseDailyBackupFolder();
       if (folder) {
         setFolderSelected(true);
-        Alert.alert('تم اختيار المجلد', 'سيتم حفظ نسخة واحدة يوميًا داخل المجلد الذي اخترته.');
+        Alert.alert('تم اختيار المجلد', 'سيتم حفظ نسخة واحدة يوميًا باسم تاريخ اليوم بعد الساعة 6 صباحًا داخل المجلد الذي اخترته. يمكنك اختيار مجلد Google Drive من نافذة النظام.');
       }
     } catch {
       Alert.alert('تعذر اختيار المجلد', 'اختر مجلدًا يمكن للتطبيق الكتابة بداخله.');
@@ -124,7 +124,7 @@ export default function SettingsScreen() {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 32) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <View style={styles.heroIcon}><Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 48, height: 48 }} resizeMode="contain" /></View>
+          <View style={styles.heroIcon}><Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 62, height: 62 }} resizeMode="contain" /></View>
           <View style={styles.heroText}><Text style={styles.title}>الإعدادات</Text><Text style={styles.subtitle}>{COMPANY_INFO.fullName}</Text></View>
         </View>
 
@@ -164,10 +164,10 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <View style={styles.settingRow}>
             <View style={styles.rowIcon}><Text>📅</Text></View>
-            <View style={styles.rowText}><Text style={styles.rowTitle}>نسخة يومية تلقائية</Text><Text style={styles.rowHint}>تنفذ عند أول فتح للتطبيق كل يوم</Text></View>
+            <View style={styles.rowText}><Text style={styles.rowTitle}>نسخة يومية تلقائية</Text><Text style={styles.rowHint}>تحفظ بعد الساعة 6 صباحًا عند أول فتح للتطبيق</Text></View>
             <Switch value={dailyBackupEnabled} onValueChange={toggleDailyBackup} trackColor={{ false: '#CBD5DE', true: `${COLORS.accent}88` }} thumbColor={dailyBackupEnabled ? COLORS.accent : '#f4f4f4'} />
           </View>
-          <Action icon="📁" title="اختيار مجلد الحفظ" hint={folderSelected ? 'تم اختيار مجلد على الهاتف' : 'اختر مجلدًا في الذاكرة الداخلية أو الخارجية'} onPress={chooseFolder} last />
+          <Action icon="📁" title="اختيار مجلد الحفظ" hint={folderSelected ? 'تم اختيار مجلد الحفظ' : 'اختر مجلدًا محليًا أو مجلدًا داخل Google Drive'} onPress={chooseFolder} last />
         </View>
 
         <Text style={styles.groupTitle}>إدارة النسخ الاحتياطية</Text>
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.light },
   content: { padding: 16 },
   hero: { backgroundColor: COLORS.primary, borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', marginBottom: 22, borderBottomWidth: 4, borderBottomColor: COLORS.accent },
-  heroIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  heroIcon: { width: 68, height: 68, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   heroIconText: { color: COLORS.accent, fontSize: 28 },
   heroText: { flex: 1 },
   title: { color: '#fff', fontSize: 23, fontWeight: 'bold', textAlign: 'right' },
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   noteText: { color: COLORS.secondary, fontSize: 11, lineHeight: 18, textAlign: 'right' },
   busy: { color: COLORS.primary, textAlign: 'center', fontSize: 12, marginTop: 14 },
   logoEditor: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: COLORS.gray, marginBottom: 8 },
-  logoPreview: { width: 74, height: 74, borderRadius: 12, backgroundColor: '#F5F7FA', marginRight: 12 },
+  logoPreview: { width: 88, height: 88, borderRadius: 12, backgroundColor: '#F5F7FA', marginRight: 12 },
   logoEditorText: { flex: 1, alignItems: 'flex-end' },
   chooseLogoBtn: { backgroundColor: COLORS.primary, borderRadius: 8, paddingHorizontal: 11, paddingVertical: 8, marginTop: 8 },
   chooseLogoText: { color: '#fff', fontSize: 11, fontWeight: '700' },

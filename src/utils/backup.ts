@@ -10,6 +10,7 @@ const BACKUP_VERSION = 1;
 export const BACKUP_FOLDER_KEY = 'daily_backup_folder_uri';
 export const DAILY_BACKUP_ENABLED_KEY = 'daily_backup_enabled';
 export const DAILY_BACKUP_LAST_DATE_KEY = 'daily_backup_last_date';
+export const DAILY_BACKUP_HOUR = 6;
 
 type BackupPayload = {
   app: string;
@@ -32,8 +33,7 @@ export const createBackupPayload = async (): Promise<BackupPayload> => ({
 export const createBackupFile = async (): Promise<string> => {
   const payload = await createBackupPayload();
   const now = new Date();
-  const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}-${String(now.getMinutes()).padStart(2, '0')}-${String(now.getSeconds()).padStart(2, '0')}`;
-  const fileName = `${stamp}.json`;
+  const fileName = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.json`;
   const filePath = `${FileSystem.documentDirectory}${fileName}`;
   await FileSystem.writeAsStringAsync(filePath, JSON.stringify(payload, null, 2), {
     encoding: FileSystem.EncodingType.UTF8,
@@ -53,21 +53,21 @@ export const getDailyBackupFolder = () => AsyncStorage.getItem(BACKUP_FOLDER_KEY
 
 export const saveBackupToFolder = async (directoryUri: string, date = new Date()): Promise<string> => {
   const payload = await createBackupPayload();
-  const stamp = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}_${String(date.getHours()).padStart(2, '0')}-${String(date.getMinutes()).padStart(2, '0')}-${String(date.getSeconds()).padStart(2, '0')}`;
-  const fileName = stamp;
+  const fileName = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}.json`;
   const fileUri = await FileSystem.StorageAccessFramework.createFileAsync(directoryUri, fileName, 'application/json');
   await FileSystem.StorageAccessFramework.writeAsStringAsync(fileUri, JSON.stringify(payload, null, 2));
   return fileUri;
 };
 
-/** Runs once on the first app opening of each day when the user enabled the feature. */
+/** Runs once after 06:00 local time on the first app opening of each day. */
 export const runDailyBackupIfDue = async (): Promise<boolean> => {
   const values = await AsyncStorage.multiGet([DAILY_BACKUP_ENABLED_KEY, BACKUP_FOLDER_KEY, DAILY_BACKUP_LAST_DATE_KEY]);
   const enabled = values[0][1];
   const folderUri = values[1][1];
   const lastDate = values[2][1];
-  const today = new Date().toISOString().slice(0, 10);
-  if (enabled !== 'true' || !folderUri || lastDate === today) return false;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  if (enabled !== 'true' || !folderUri || now.getHours() < DAILY_BACKUP_HOUR || lastDate === today) return false;
   try {
     await saveBackupToFolder(folderUri, new Date());
     await AsyncStorage.setItem(DAILY_BACKUP_LAST_DATE_KEY, today);

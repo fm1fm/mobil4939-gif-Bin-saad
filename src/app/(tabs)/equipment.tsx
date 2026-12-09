@@ -39,7 +39,7 @@ export default function EquipmentScreen() {
   ]);
 
   return <View style={styles.container}>
-    <View style={styles.header}><Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 44, height: 44, marginLeft: 8 }} resizeMode="contain" /><Text style={styles.title}>المعدات</Text><TouchableOpacity style={styles.addButton} onPress={() => openForm()}><Text style={styles.addText}>+ إضافة معدة</Text></TouchableOpacity></View>
+    <View style={styles.header}><Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 56, height: 56, marginLeft: 8 }} resizeMode="contain" /><Text style={styles.title}>المعدات</Text><TouchableOpacity style={styles.addButton} onPress={() => openForm()}><Text style={styles.addText}>+ إضافة معدة</Text></TouchableOpacity></View>
     <FlatList data={equipments} keyExtractor={item => item.id} contentContainerStyle={styles.list} ListEmptyComponent={<Text style={styles.empty}>لا توجد معدات مضافة</Text>} renderItem={({ item }) => <View style={styles.card}>
       <View style={styles.cardInfo}><Text style={styles.name}>{item.name}</Text><Text style={styles.rate}>{item.dailyRate.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي / يوم</Text>{item.description ? <Text style={styles.description}>{item.description}</Text> : null}</View>
       <View style={styles.actions}><TouchableOpacity style={styles.editButton} onPress={() => openForm(item)}><Text style={styles.editText}>تعديل</Text></TouchableOpacity><TouchableOpacity style={styles.deleteButton} onPress={() => remove(item)}><Text style={styles.deleteText}>حذف</Text></TouchableOpacity></View>

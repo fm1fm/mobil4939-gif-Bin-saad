@@ -2,7 +2,7 @@
   "expo": {
     "name": "بن سعد",
     "slug": "ben-saad-rental",
-    "version": "1.0.0",
+    "version": "11.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "bensaadrental",
@@ -12,7 +12,7 @@
     ],
     "android": {
       "package": "com.bensaad.rental",
-      "versionCode": 10,
+      "versionCode": 12,
       "permissions": [
         "INTERNET",
         "READ_CONTACTS",

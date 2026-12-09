@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addPayment, getInvoiceById, updateInvoice, calculateAccruedInvoiceTotals, getInvoiceItemCharge, getItemDefaultDailyRate, Invoice, Payment } from '@/utils/database';
 import { COLORS, COMPANY_INFO } from '@/constants/company';
 import { previewInvoicePdf, shareInvoicePdf, shareViaWhatsApp } from '@/utils/android-services';
-import { formatGregorianDate } from '@/utils/date-format';
+import { formatGregorianDateTimeWithWeekday } from '@/utils/date-format';
 import { formatInvoiceNumber } from '@/utils/invoice-number';
 import { CompanySettings, DEFAULT_COMPANY_SETTINGS, getCompanySettings } from '@/utils/company-settings';
 import DateTimePicker from 'react-native-date-picker';
@@ -75,7 +75,7 @@ export default function InvoiceDetailsScreen() {
   const dailyRentalTotal = invoice?.items.reduce((sum, item) => sum + item.dailyRate * item.pieces, 0) ?? 0;
 
   const formatDate = (dateString: string) => {
-    return formatGregorianDate(dateString);
+    return formatGregorianDateTimeWithWeekday(dateString);
   };
 
   const generatePDFContent = () => {
@@ -446,9 +446,9 @@ ${item.equipmentName}
               placeholder="عدد القطع المسلّمة"
             />
             <TouchableOpacity style={styles.deliveryDateButton} onPress={() => setShowDeliveryDatePicker(true)}>
-              <Text style={styles.deliveryDateText}>تاريخ التسليم: {deliveryDate.getFullYear()}-{deliveryDate.getMonth() + 1}-{deliveryDate.getDate()}</Text>
+              <Text style={styles.deliveryDateText}>التسليم: {formatGregorianDateTimeWithWeekday(deliveryDate)}</Text>
             </TouchableOpacity>
-            <DateTimePicker modal mode="date" open={showDeliveryDatePicker} date={deliveryDate} onConfirm={date => { setShowDeliveryDatePicker(false); setDeliveryDate(date); }} onCancel={() => setShowDeliveryDatePicker(false)} />
+            <DateTimePicker modal mode="datetime" open={showDeliveryDatePicker} date={deliveryDate} onConfirm={date => { setShowDeliveryDatePicker(false); setDeliveryDate(date); }} onCancel={() => setShowDeliveryDatePicker(false)} />
             <View style={styles.modalActions}>
               <TouchableOpacity style={styles.modalCancel} onPress={closeDeliveryModal}><Text style={styles.modalCancelText}>إلغاء</Text></TouchableOpacity>
               <TouchableOpacity style={styles.modalConfirm} onPress={handleConfirmDelivery}><Text style={styles.modalConfirmText}>حفظ التسليم</Text></TouchableOpacity>
@@ -542,8 +542,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   logo: {
-    width: 70,
-    height: 70,
+    width: 86,
+    height: 86,
     borderRadius: 14,
     marginBottom: 6,
     backgroundColor: '#fff',

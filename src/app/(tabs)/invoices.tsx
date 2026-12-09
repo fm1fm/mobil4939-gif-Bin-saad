@@ -87,7 +87,7 @@ export default function InvoicesScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 44, height: 44, marginLeft: 8 }} resizeMode="contain" />
+        <Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 56, height: 56, marginLeft: 8 }} resizeMode="contain" />
         <Text style={styles.title}>الفواتير</Text>
         <TouchableOpacity
           style={styles.addBtn}

@@ -45,7 +45,11 @@ export default function CustomersScreen() {
     setLoading(true);
     try {
       const data = await getCustomers();
-      setCustomers(data.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+      const timestamp = (customer: Customer) => {
+        const createdAt = new Date(customer.createdAt).getTime();
+        return Number.isFinite(createdAt) ? createdAt : Number(customer.id) || 0;
+      };
+      setCustomers(data.sort((a, b) => timestamp(b) - timestamp(a)));
     } catch (error) {
       Alert.alert('خطأ', 'فشل تحميل العملاء');
     } finally {
@@ -151,7 +155,7 @@ export default function CustomersScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 44, height: 44, marginLeft: 8 }} resizeMode="contain" />
+        <Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 56, height: 56, marginLeft: 8 }} resizeMode="contain" />
         <Text style={styles.title}>العملاء</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.contactsBtn} onPress={openPhoneContacts} disabled={contactsLoading}>

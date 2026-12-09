@@ -17,6 +17,8 @@ import { useRouter } from 'expo-router';
 import DateTimePicker from 'react-native-date-picker';
 import {
   addInvoice,
+  addCustomer,
+  normalizeCustomerPhone,
   getCustomers,
   getEquipments,
   calculateDays,
@@ -27,7 +29,7 @@ import {
   getItemDefaultDailyRate,
 } from '@/utils/database';
 import { COLORS } from '@/constants/company';
-import { formatGregorianDate } from '@/utils/date-format';
+import { formatGregorianDateTimeWithWeekday } from '@/utils/date-format';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickPhoneContact, PhoneContact } from '@/utils/phone-contacts';
 
@@ -168,8 +170,16 @@ export default function CreateInvoiceScreen() {
     }
 
     try {
+      let customerId = selectedCustomer?.id || 'new';
+      if (!selectedCustomer) {
+        const cleanName = customName.trim();
+        const cleanPhone = customPhone.trim();
+        const existingCustomer = (await getCustomers()).find(customer => normalizeCustomerPhone(customer.phone) === normalizeCustomerPhone(cleanPhone));
+        const savedCustomer = existingCustomer ?? await addCustomer({ name: cleanName, phone: cleanPhone });
+        customerId = savedCustomer.id;
+      }
       const invoice = await addInvoice({
-        customerId: selectedCustomer?.id || 'new',
+        customerId,
         customerName: selectedCustomer?.name || customName,
         customerPhone: selectedCustomer?.phone || customPhone,
         items,
@@ -213,7 +223,7 @@ export default function CreateInvoiceScreen() {
   };
 
   const formatDate = (date: Date) => {
-    return formatGregorianDate(date);
+    return formatGregorianDateTimeWithWeekday(date);
   };
 
   return (
@@ -222,7 +232,7 @@ export default function CreateInvoiceScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Text style={styles.backButtonText}>← رجوع</Text>
         </TouchableOpacity>
-        <Image source={require('../../assets/images/ben-saad-logo.png')} style={{ width: 42, height: 42 }} resizeMode="contain" />
+        <Image source={require('../../assets/images/ben-saad-logo.png')} style={{ width: 54, height: 54 }} resizeMode="contain" />
         <Text style={styles.headerTitle}>فاتورة جديدة</Text>
       </View>
       <KeyboardAvoidingView
@@ -492,6 +502,7 @@ export default function CreateInvoiceScreen() {
       {/* Date Pickers */}
       <DateTimePicker
         modal
+        mode="datetime"
         open={showStartDatePicker}
         date={startDate}
         onConfirm={date => {
@@ -505,6 +516,7 @@ export default function CreateInvoiceScreen() {
 
       <DateTimePicker
         modal
+        mode="datetime"
         open={showEndDatePicker}
         date={endDate}
         onConfirm={date => {

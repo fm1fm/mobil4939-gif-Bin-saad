@@ -30,6 +30,7 @@ import { COLORS } from '@/constants/company';
 import DateTimePicker from 'react-native-date-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatInvoiceNumber } from '@/utils/invoice-number';
+import { formatGregorianDateTimeWithWeekday } from '@/utils/date-format';
 
 export default function EditInvoiceScreen() {
   const { id } = useLocalSearchParams();
@@ -209,7 +210,7 @@ export default function EditInvoiceScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.backBtn}>← رجوع</Text>
         </TouchableOpacity>
-        <Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 42, height: 42 }} resizeMode="contain" />
+        <Image source={require('../../../assets/images/ben-saad-logo.png')} style={{ width: 54, height: 54 }} resizeMode="contain" />
         <Text style={styles.title}>تعديل الفاتورة</Text>
       </View>
 
@@ -275,10 +276,10 @@ export default function EditInvoiceScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>تعديل التواريخ</Text>
           <TouchableOpacity style={styles.dateBtn} onPress={() => setShowStartDatePicker(true)}>
-            <Text style={styles.label}>تاريخ الاستلام: {startDate.getFullYear()}-{startDate.getMonth() + 1}-{startDate.getDate()}</Text>
+          <Text style={styles.label}>الاستلام: {formatGregorianDateTimeWithWeekday(startDate)}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.dateBtn} onPress={() => setShowEndDatePicker(true)}>
-            <Text style={styles.label}>تاريخ التسليم: {endDate.getFullYear()}-{endDate.getMonth() + 1}-{endDate.getDate()}</Text>
+          <Text style={styles.label}>التسليم: {formatGregorianDateTimeWithWeekday(endDate)}</Text>
           </TouchableOpacity>
           <View style={styles.durationBox}>
             <Text style={styles.durationLabel}>مدة التأجير</Text>
@@ -287,8 +288,8 @@ export default function EditInvoiceScreen() {
           <Text style={styles.hint}>تتغير المدة تلقائيًا عند تعديل التاريخ</Text>
         </View>
 
-        <DateTimePicker modal mode="date" open={showStartDatePicker} date={startDate} onConfirm={date => { setShowStartDatePicker(false); setStartDate(date); }} onCancel={() => setShowStartDatePicker(false)} />
-        <DateTimePicker modal mode="date" open={showEndDatePicker} date={endDate} onConfirm={date => { setShowEndDatePicker(false); setEndDate(date); }} onCancel={() => setShowEndDatePicker(false)} />
+        <DateTimePicker modal mode="datetime" open={showStartDatePicker} date={startDate} onConfirm={date => { setShowStartDatePicker(false); setStartDate(date); }} onCancel={() => setShowStartDatePicker(false)} />
+        <DateTimePicker modal mode="datetime" open={showEndDatePicker} date={endDate} onConfirm={date => { setShowEndDatePicker(false); setEndDate(date); }} onCancel={() => setShowEndDatePicker(false)} />
 
         {/* Financial Summary */}
         <View style={styles.section}>
