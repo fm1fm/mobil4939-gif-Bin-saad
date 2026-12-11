@@ -7,15 +7,14 @@ export const parseReportDate = (value?: string): Date | null => {
 };
 
 /**
- * تاريخ احتساب الفاتورة في التقارير:
- * المكتملة ذات تاريخ السداد الكامل، ثم نهاية الإيجار للفواتير المكتملة القديمة،
- * والفواتير غير المكتملة حسب بداية الإيجار.
+ * تاريخ احتساب الفاتورة في التقارير المالية:
+ * تاريخ اكتمال السداد أولاً، ثم تاريخ نهاية مدة التأجير،
+ * وتاريخ الإنشاء حل أخير فقط عند فقدان تاريخ نهاية التأجير.
  */
 export const getInvoiceReportDate = (invoice: Invoice): Date | null => {
-  if (invoice.status === 'completed') {
-    return parseReportDate(invoice.completionDate) ?? parseReportDate(invoice.endDate) ?? parseReportDate(invoice.startDate);
-  }
-  return parseReportDate(invoice.startDate) ?? parseReportDate(invoice.createdAt);
+  return parseReportDate(invoice.completionDate)
+    ?? parseReportDate(invoice.endDate)
+    ?? parseReportDate(invoice.createdAt);
 };
 
 export const monthKey = (date: Date): string =>

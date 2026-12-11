@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View, Alert } from 'react-native';
+import { ActivityIndicator, Image, Modal, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View, Alert } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getInvoices, Invoice } from '@/utils/database';
 import { COLORS, COMPANY_INFO } from '@/constants/company';
@@ -24,6 +24,7 @@ export default function ReportsScreen() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [selectedYear, setSelectedYear] = useState(today.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(today.getMonth());
+  const [showMonthPicker, setShowMonthPicker] = useState(false);
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -117,11 +118,19 @@ export default function ReportsScreen() {
         <View style={styles.yellowBanner}><Text style={styles.bannerIcon}>▦</Text><Text style={styles.bannerTitle}>التقرير الشهري</Text></View>
 
         <View style={styles.monthSelector}>
-          <TouchableOpacity style={styles.arrowButton} onPress={() => moveMonth(1)}><Text style={styles.arrowText}>›</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.selectorBox} onPress={() => moveMonth(-1)}><Text style={styles.selectorText}>{MONTH_NAMES[selectedMonth]}</Text><Text style={styles.chevron}>⌄</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.selectorBox} onPress={() => setSelectedYear(year => year - 1)}><Text style={styles.selectorText}>{selectedYear}</Text><Text style={styles.chevron}>⌄</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.arrowButton} onPress={() => moveMonth(-1)}><Text style={styles.arrowText}>‹</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.arrowButton} onPress={() => moveMonth(-1)} accessibilityLabel="الشهر السابق"><Text style={styles.arrowText}>‹</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.selectorBox} onPress={() => setShowMonthPicker(true)} accessibilityLabel="اختيار الشهر"><Text style={styles.selectorCaption}>الشهر المحدد</Text><Text style={styles.selectorText}>{MONTH_NAMES[selectedMonth]}</Text><Text style={styles.chevron}>⌄</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.arrowButton} onPress={() => moveMonth(1)} accessibilityLabel="الشهر التالي"><Text style={styles.arrowText}>›</Text></TouchableOpacity>
         </View>
+
+        <Modal visible={showMonthPicker} transparent animationType="fade" onRequestClose={() => setShowMonthPicker(false)}>
+          <View style={styles.modalBackdrop}>
+            <View style={styles.monthModal}>
+              <View style={styles.monthModalHeader}><Text style={styles.monthModalTitle}>اختر الشهر</Text><TouchableOpacity onPress={() => setShowMonthPicker(false)}><Text style={styles.modalClose}>×</Text></TouchableOpacity></View>
+              <View style={styles.monthGrid}>{MONTH_NAMES.map((month, index) => <TouchableOpacity key={month} style={[styles.monthOption, index === selectedMonth && styles.monthOptionSelected]} onPress={() => { setSelectedMonth(index); setShowMonthPicker(false); }}><Text style={[styles.monthOptionText, index === selectedMonth && styles.monthOptionTextSelected]}>{month}</Text></TouchableOpacity>)}</View>
+            </View>
+          </View>
+        </Modal>
 
         <View style={styles.summaryRow}>
           <SummaryCard title="المحصل" value={selectedPaid} icon="✓" dark />
@@ -142,7 +151,6 @@ export default function ReportsScreen() {
         </View>
 
         <View style={styles.sectionHeader}><Text style={styles.sectionHeaderText}>تقرير الشهور السابقة</Text><Text style={styles.sectionHeaderIcon}>▥</Text></View>
-        <View style={styles.yearSelector}><Text style={styles.yearLabel}>السنة</Text><TouchableOpacity style={styles.yearBox} onPress={() => setSelectedYear(year => year - 1)}><Text style={styles.selectorText}>{selectedYear}</Text><Text style={styles.chevron}>⌄</Text></TouchableOpacity><TouchableOpacity style={styles.yearNext} onPress={() => setSelectedYear(year => year + 1)}><Text style={styles.arrowText}>›</Text></TouchableOpacity></View>
         <View style={styles.tableCard}>
           <View style={styles.tableHeader}><Text style={styles.colNumber}>#</Text><Text style={styles.colMonth}>الشهر</Text><Text style={styles.colInvoices}>عدد الفواتير</Text><Text style={styles.colRevenue}>إجمالي الإيرادات</Text></View>
           {months.map((row, index) => <TouchableOpacity key={row.key} style={[styles.tableRow, index === months.length - 1 && styles.noBorder]} onPress={() => router.push(`/monthly-revenue/${row.key}`)} activeOpacity={0.7}><Text style={styles.colNumber}>{row.number}</Text><Text style={styles.colMonth}>{row.month}</Text><Text style={styles.colInvoices}>{formatReportNumber(row.invoices)}</Text><Text style={styles.colRevenue}>{formatReportNumber(row.revenue)} ريال</Text></TouchableOpacity>)}
@@ -171,7 +179,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4F5F7' }, center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F4F5F7' },
   header: { height: 88, backgroundColor: '#111C27', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, borderBottomWidth: 3, borderBottomColor: '#FFC21A' }, menuIcon: { color: '#fff', fontSize: 34, fontWeight: '300' }, headerCenter: { alignItems: 'center', flex: 1 }, headerTitle: { color: '#fff', fontSize: 20, fontWeight: '900' }, headerSubtitle: { color: '#C8D2DC', fontSize: 10, marginTop: 3 }, logo: { width: 60, height: 60, backgroundColor: '#fff', borderRadius: 10 },
   content: { padding: 10, paddingBottom: 34 }, yellowBanner: { backgroundColor: '#FFC21A', borderRadius: 10, minHeight: 58, alignItems: 'center', justifyContent: 'center', flexDirection: 'row-reverse', gap: 10, marginBottom: 9 }, bannerTitle: { color: '#101820', fontSize: 23, fontWeight: '900' }, bannerIcon: { color: '#101820', fontSize: 26, fontWeight: '900' },
-  monthSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7, marginBottom: 10 }, arrowButton: { backgroundColor: '#E7EBF1', borderRadius: 9, width: 47, height: 48, alignItems: 'center', justifyContent: 'center' }, arrowText: { color: '#111C27', fontSize: 31, lineHeight: 34 }, selectorBox: { flex: 1, height: 43, borderWidth: 1, borderColor: '#CBD2DA', backgroundColor: '#fff', borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11 }, selectorText: { color: '#172432', fontSize: 17, fontWeight: '800' }, chevron: { color: '#172432', fontSize: 22, fontWeight: 'bold' },
+  monthSelector: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }, arrowButton: { backgroundColor: '#E7EBF1', borderRadius: 9, width: 47, height: 52, alignItems: 'center', justifyContent: 'center' }, arrowText: { color: '#111C27', fontSize: 31, lineHeight: 34 }, selectorBox: { flex: 1, height: 52, borderWidth: 1, borderColor: '#CBD2DA', backgroundColor: '#fff', borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, elevation: 1 }, selectorCaption: { color: '#60758A', fontSize: 10, fontWeight: '700' }, selectorText: { color: '#172432', fontSize: 18, fontWeight: '900' }, chevron: { color: '#E59E00', fontSize: 22, fontWeight: 'bold' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(8, 18, 28, 0.55)', justifyContent: 'center', padding: 22 }, monthModal: { backgroundColor: '#fff', borderRadius: 16, padding: 16, elevation: 8 }, monthModalHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E5E9ED', paddingBottom: 12, marginBottom: 14 }, monthModalTitle: { color: '#172432', fontSize: 19, fontWeight: '900' }, modalClose: { color: '#60758A', fontSize: 30, lineHeight: 30 }, monthGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }, monthOption: { width: '31.8%', minHeight: 45, borderRadius: 9, backgroundColor: '#F2F5F8', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E1E6EB' }, monthOptionSelected: { backgroundColor: '#FFC21A', borderColor: '#E5A72E' }, monthOptionText: { color: '#172432', fontSize: 13, fontWeight: '700' }, monthOptionTextSelected: { color: '#101820', fontWeight: '900' },
   summaryRow: { flexDirection: 'row-reverse', gap: 7, marginBottom: 9 }, summaryCard: { flex: 1, minHeight: 143, borderRadius: 12, padding: 9, alignItems: 'center', justifyContent: 'center', elevation: 2 }, summaryDark: { backgroundColor: '#1C2A38' }, summaryYellow: { backgroundColor: '#FFC21A' }, summaryIcon: { color: '#FFC21A', fontSize: 27, fontWeight: '900', marginBottom: 3 }, summaryIconDark: { color: '#172432' }, summaryTitle: { color: '#fff', fontSize: 15, fontWeight: '800', textAlign: 'center' }, summaryTitleDark: { color: '#172432' }, summarySubtitle: { color: '#172432', fontSize: 10, fontWeight: '700', textAlign: 'center' }, summaryValue: { color: '#fff', fontSize: 22, fontWeight: '900', marginTop: 7, textAlign: 'center' }, summaryValueDark: { color: '#172432' }, summaryCurrency: { fontSize: 11 },
   remainingCard: { backgroundColor: '#E7EBF2', borderRadius: 10, minHeight: 55, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 10 }, remainingIcon: { color: '#172432', fontSize: 26 }, remainingLabel: { color: '#172432', fontSize: 17, fontWeight: '900' }, remainingValue: { color: '#C73129', fontSize: 20, fontWeight: '900' }, remainingCurrency: { fontSize: 11 },
   sectionHeader: { backgroundColor: '#111C27', minHeight: 39, borderRadius: 7, marginTop: 2, marginBottom: 6, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8 }, sectionHeaderText: { color: '#fff', fontSize: 17, fontWeight: '900' }, sectionHeaderIcon: { color: '#FFC21A', fontSize: 21 },
