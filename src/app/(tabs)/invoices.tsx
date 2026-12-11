@@ -34,7 +34,7 @@ export default function InvoicesScreen() {
     setLoading(true);
     try {
       const data = await getInvoices();
-      setInvoices(data.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+      setInvoices(data.sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime()));
     } catch (error) {
       Alert.alert('خطأ', 'فشل تحميل الفواتير');
     } finally {
