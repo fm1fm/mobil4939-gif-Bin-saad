@@ -1,7 +1,7 @@
 {
   "name": "ben-saad-rental",
   "main": "expo-router/entry",
-  "version": "14.0.0",
+  "version": "15.0.0",
   "private": true,
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
