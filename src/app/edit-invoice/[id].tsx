@@ -21,6 +21,7 @@ import {
   getEquipments,
   Equipment,
   calculateDays,
+  countFridaysInRentalPeriod,
   calculateItemRentalDays,
   calculateInvoiceTotals,
   Invoice,
@@ -191,6 +192,7 @@ export default function EditInvoiceScreen() {
   }
 
   const previewDays = calculateDays(startDate.toISOString(), endDate.toISOString());
+  const previewFridayDays = countFridaysInRentalPeriod(startDate.toISOString(), endDate.toISOString());
   const previewItemDays = (item: typeof invoice.items[number]) => item.addedAt ? calculateItemRentalDays(item.addedAt, new Date().toISOString()) : previewDays;
   const previewDefaultSubtotal = invoice.items.reduce((sum, item) => sum + getItemDefaultDailyRate(item) * item.pieces * previewItemDays(item), 0);
   const previewDailyRental = invoice.items.reduce((sum, item) => sum + item.dailyRate * item.pieces, 0);
@@ -282,8 +284,14 @@ export default function EditInvoiceScreen() {
           <Text style={styles.label}>التسليم: {formatGregorianDateTimeWithWeekday(endDate)}</Text>
           </TouchableOpacity>
           <View style={styles.durationBox}>
-            <Text style={styles.durationLabel}>مدة التأجير</Text>
-            <Text style={styles.durationValue}>{previewDays} يوم</Text>
+            <View>
+              <Text style={styles.durationLabel}>مدة التأجير</Text>
+              <Text style={styles.durationValue}>{previewDays} يوم</Text>
+            </View>
+            <View style={styles.fridayBox}>
+              <Text style={styles.durationLabel}>أيام الجمعة</Text>
+              <Text style={styles.fridayValue}>{previewFridayDays} يوم</Text>
+            </View>
           </View>
           <Text style={styles.hint}>تتغير المدة تلقائيًا عند تعديل التاريخ</Text>
         </View>
@@ -480,6 +488,8 @@ const styles = StyleSheet.create({
   durationBox: { backgroundColor: '#EEF6FB', borderRadius: 10, padding: 11, marginTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRightWidth: 3, borderRightColor: COLORS.primary },
   durationLabel: { color: COLORS.secondary, fontSize: 12, fontWeight: '600' },
   durationValue: { color: COLORS.primary, fontSize: 16, fontWeight: 'bold' },
+  fridayBox: { alignItems: 'flex-end' },
+  fridayValue: { color: '#6B4E8A', fontSize: 16, fontWeight: 'bold' },
   addEquipmentButton: { borderWidth: 1, borderColor: COLORS.accent, borderRadius: 8, padding: 11, marginTop: 10, alignItems: 'center' },
   addEquipmentText: { color: COLORS.accent, fontWeight: 'bold' },
   itemAddedAt: { color: COLORS.secondary, fontSize: 11, marginTop: 6, textAlign: 'right' },

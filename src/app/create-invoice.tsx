@@ -22,6 +22,7 @@ import {
   getCustomers,
   getEquipments,
   calculateDays,
+  countFridaysInRentalPeriod,
   calculateInvoiceTotals,
   Customer,
   Equipment,
@@ -137,6 +138,7 @@ export default function CreateInvoiceScreen() {
   };
 
   const days = calculateDays(startDate.toISOString(), endDate.toISOString());
+  const fridayDays = countFridaysInRentalPeriod(startDate.toISOString(), endDate.toISOString());
   const requestedDiscountDays = Math.max(0, parseFloat(discountDays) || 0);
   const appliedDiscountDays = Math.min(requestedDiscountDays, days);
   // قيمة إيجار كل المعدات ليوم واحد = مجموع (السعر اليومي × عدد القطع).
@@ -300,6 +302,8 @@ export default function CreateInvoiceScreen() {
           <View style={styles.daysInfo}>
             <Text style={styles.daysLabel}>المدة:</Text>
             <Text style={styles.daysValue}>{days} يوم</Text>
+            <Text style={styles.daysLabel}>الجمعة:</Text>
+            <Text style={styles.fridayDaysValue}>{fridayDays} يوم</Text>
           </View>
         </View>
 
@@ -791,6 +795,11 @@ const styles = StyleSheet.create({
   daysValue: {
     fontSize: 16,
     color: COLORS.primary,
+    fontWeight: 'bold',
+  },
+  fridayDaysValue: {
+    fontSize: 16,
+    color: '#6B4E8A',
     fontWeight: 'bold',
   },
   addItemBtn: {

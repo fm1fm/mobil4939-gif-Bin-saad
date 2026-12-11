@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { addPayment, getInvoiceById, updateInvoice, calculateAccruedInvoiceTotals, getInvoiceItemCharge, getItemDefaultDailyRate, Invoice, Payment } from '@/utils/database';
+import { addPayment, getInvoiceById, updateInvoice, calculateAccruedInvoiceTotals, countFridaysInRentalPeriod, getInvoiceItemCharge, getItemDefaultDailyRate, Invoice, Payment } from '@/utils/database';
 import { COLORS, COMPANY_INFO } from '@/constants/company';
 import { previewInvoicePdf, shareInvoicePdf, shareViaWhatsApp } from '@/utils/android-services';
 import { formatGregorianDateTimeWithWeekday } from '@/utils/date-format';
@@ -253,6 +253,8 @@ ${item.equipmentName}
     );
   }
 
+  const fridayDays = countFridaysInRentalPeriod(invoice.startDate, invoice.endDate);
+
   return (
     <View style={styles.container}>
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -288,7 +290,7 @@ ${item.equipmentName}
         <View style={styles.metaRow}>
           <View style={styles.metaCard}><Text style={styles.metaLabel}>رقم الفاتورة</Text><Text style={styles.metaValue}>{formatInvoiceNumber(invoice.id)}</Text></View>
           <View style={styles.metaCard}><Text style={styles.metaLabel}>تاريخ الإصدار</Text><Text style={styles.metaValue}>{formatDate(invoice.createdAt)}</Text></View>
-          <View style={styles.metaCard}><Text style={styles.metaLabel}>مدة الإيجار</Text><Text style={styles.metaValue}>{invoice.days} يوم</Text><Text style={styles.metaSubValue}>{dailyRentalTotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي / يوم</Text></View>
+          <View style={styles.metaCard}><Text style={styles.metaLabel}>مدة الإيجار</Text><Text style={styles.metaValue}>{invoice.days} يوم</Text><Text style={styles.metaSubValue}>الجمعة: {fridayDays} يوم</Text><Text style={styles.metaSubValue}>{dailyRentalTotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي / يوم</Text></View>
         </View>
 
         {/* Customer Info */}
@@ -317,7 +319,7 @@ ${item.equipmentName}
           </View>
           <View style={[styles.infoRow, styles.highlightRow]}>
             <Text style={styles.label}>المدة:</Text>
-            <Text style={styles.highlightValue}>{invoice.days} يوم · إجمالي الإيجار اليومي: {dailyRentalTotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي</Text>
+            <Text style={styles.highlightValue}>{invoice.days} يوم · الجمعة: {fridayDays} يوم · إجمالي الإيجار اليومي: {dailyRentalTotal.toLocaleString('en-US', { maximumFractionDigits: 0 })} ر.ي</Text>
           </View>
         </View>
 

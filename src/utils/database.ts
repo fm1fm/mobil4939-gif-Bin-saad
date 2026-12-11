@@ -461,6 +461,25 @@ export const calculateDays = (startDate: string, endDate: string): number => {
   return Math.max(1, diffDays);
 };
 
+/** عدد أيام الجمعة الواقعة ضمن مدة الإيجار، مع احتساب يوم البداية. */
+export const countFridaysInRentalPeriod = (startDate: string, endDate: string): number => {
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return 0;
+
+  const rentalDays = calculateDays(startDate, endDate);
+  const cursor = new Date(start);
+  cursor.setHours(12, 0, 0, 0);
+  let fridays = 0;
+
+  for (let day = 0; day < rentalDays; day += 1) {
+    if (cursor.getDay() === 5) fridays += 1;
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  return fridays;
+};
+
 // Calculate invoice totals
 export const calculateInvoiceTotals = (
   items: InvoiceItem[],

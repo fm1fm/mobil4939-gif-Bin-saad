@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { Invoice } from '@/utils/database';
+import { countFridaysInRentalPeriod, Invoice } from '@/utils/database';
 import { COLORS } from '@/constants/company';
 import { formatGregorianDateTimeWithWeekday } from '@/utils/date-format';
 import { formatInvoiceNumber } from '@/utils/invoice-number';
@@ -13,13 +13,14 @@ export default function InvoiceCard({ invoice, onPress, onEdit, onDelete, onShar
   const equipment = invoice.items.map(item => `${item.equipmentName} × ${item.pieces}`).join('  ·  ');
   const amount = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 0 });
   const dailyRentalTotal = invoice.items.reduce((sum, item) => sum + item.dailyRate * item.pieces, 0);
+  const fridayDays = countFridaysInRentalPeriod(invoice.startDate, invoice.endDate);
   return <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.88}>
     <View style={styles.topLine} />
     <View style={styles.header}>
       <View style={styles.identity}><View style={[styles.avatar, { backgroundColor: `${statusColor}18` }]}><Text style={[styles.avatarText, { color: statusColor }]}>{invoice.customerName.trim().charAt(0) || 'ع'}</Text></View><View style={styles.identityText}><Text style={styles.customer} numberOfLines={1}>{invoice.customerName}</Text><Text style={styles.phone}>{invoice.customerPhone || 'بدون رقم هاتف'}</Text></View></View>
       <View style={[styles.status, { backgroundColor: `${statusColor}18` }]}><View style={[styles.statusDot, { backgroundColor: statusColor }]} /><Text style={[styles.statusText, { color: statusColor }]}>{status}</Text></View>
     </View>
-    <View style={styles.meta}><View><Text style={styles.invoiceNo}>{formatInvoiceNumber(invoice.id)}</Text><View style={styles.metaBadges}><Text style={styles.durationBadge}>المدة: {invoice.days} يوم</Text><Text style={styles.dailyBadge}>الإيجار اليومي: {amount(dailyRentalTotal)} ر.ي</Text></View></View><Text style={styles.date}>الاستلام: {formatGregorianDateTimeWithWeekday(invoice.startDate)}{`\n`}التسليم: {formatGregorianDateTimeWithWeekday(invoice.endDate)}</Text></View>
+    <View style={styles.meta}><View><Text style={styles.invoiceNo}>{formatInvoiceNumber(invoice.id)}</Text><View style={styles.metaBadges}><Text style={styles.durationBadge}>المدة: {invoice.days} يوم</Text><Text style={styles.fridayBadge}>الجمعة: {fridayDays} يوم</Text><Text style={styles.dailyBadge}>الإيجار اليومي: {amount(dailyRentalTotal)} ر.ي</Text></View></View><Text style={styles.date}>الاستلام: {formatGregorianDateTimeWithWeekday(invoice.startDate)}{`\n`}التسليم: {formatGregorianDateTimeWithWeekday(invoice.endDate)}</Text></View>
     <View style={styles.equipment}><Text style={styles.equipmentLabel}>المعدات المستأجرة</Text><Text style={styles.equipmentText} numberOfLines={2}>{equipment || 'لا توجد معدات'}</Text></View>
     <View style={styles.financeGrid}>
       <View style={styles.smallFinanceCard}><Text style={styles.smallFinanceLabel}>قبل الخصم</Text><Text style={styles.smallFinanceValue}>{amount(invoice.subtotal)}</Text></View>
@@ -44,7 +45,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 18, fontWeight: 'bold' },
   identityText: { flex: 1 }, customer: { color: COLORS.dark, fontSize: 15, fontWeight: 'bold', textAlign: 'right' }, phone: { color: COLORS.secondary, fontSize: 10, textAlign: 'right', marginTop: 2 },
   status: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 20, marginLeft: 7 }, statusDot: { width: 6, height: 6, borderRadius: 3, marginRight: 5 }, statusText: { fontSize: 10, fontWeight: 'bold' },
-  meta: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.gray, paddingHorizontal: 9, paddingVertical: 4, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, invoiceNo: { color: COLORS.primary, fontSize: 11, fontWeight: 'bold' }, metaBadges: { flexDirection: 'row', gap: 4, marginTop: 3, flexWrap: 'wrap' }, durationBadge: { color: '#315A72', backgroundColor: '#D9F2FF', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 2, fontSize: 9 }, dailyBadge: { color: '#735A21', backgroundColor: '#FFF0C2', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 2, fontSize: 9 }, date: { color: COLORS.secondary, fontSize: 10 },
+  meta: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.gray, paddingHorizontal: 9, paddingVertical: 4, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, invoiceNo: { color: COLORS.primary, fontSize: 11, fontWeight: 'bold' }, metaBadges: { flexDirection: 'row', gap: 4, marginTop: 3, flexWrap: 'wrap' }, durationBadge: { color: '#315A72', backgroundColor: '#D9F2FF', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 2, fontSize: 9 }, fridayBadge: { color: '#6B4E8A', backgroundColor: '#F0E5FF', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 2, fontSize: 9 }, dailyBadge: { color: '#735A21', backgroundColor: '#FFF0C2', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 2, fontSize: 9 }, date: { color: COLORS.secondary, fontSize: 10 }, 
   equipment: { margin: 7, marginBottom: 5, backgroundColor: COLORS.light, borderRadius: 9, padding: 7 }, equipmentLabel: { color: COLORS.secondary, fontSize: 10, fontWeight: 'bold', textAlign: 'right', marginBottom: 3 }, equipmentText: { color: COLORS.dark, fontSize: 11, textAlign: 'right', lineHeight: 18 },
   financeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingHorizontal: 7, paddingTop: 5 },
   smallFinanceCard: { flex: 1, minWidth: '22%', backgroundColor: '#F8FAFC', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 4, alignItems: 'center' },
