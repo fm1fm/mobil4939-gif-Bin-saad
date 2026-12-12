@@ -6,6 +6,7 @@
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.WRITE_CONTACTS"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <queries>
     <intent>
       <action android:name="android.intent.action.VIEW"/>
@@ -30,5 +31,13 @@
         <data android:scheme="bensaadrental"/>
       </intent-filter>
     </activity>
+    <receiver android:name=".BackupAlarmReceiver" android:exported="false"/>
+    <receiver android:name=".BackupBootReceiver" android:enabled="true" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/>
+      </intent-filter>
+    </receiver>
+    <service android:name=".BackupHeadlessService" android:exported="false"/>
   </application>
 </manifest>

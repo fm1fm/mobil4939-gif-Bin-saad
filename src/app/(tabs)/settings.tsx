@@ -167,7 +167,7 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <View style={styles.settingRow}>
             <View style={styles.rowIcon}><Text>📅</Text></View>
-            <View style={styles.rowText}><Text style={styles.rowTitle}>نسخة يومية تلقائية</Text><Text style={styles.rowHint}>تحفظ بعد الساعة 8 مساءً عند أول فتح للتطبيق</Text></View>
+            <View style={styles.rowText}><Text style={styles.rowTitle}>نسخة يومية تلقائية</Text><Text style={styles.rowHint}>يوقظها Android تقريبًا عند الساعة 8 مساءً دون فتح الواجهة</Text></View>
             <Switch value={dailyBackupEnabled} onValueChange={toggleDailyBackup} trackColor={{ false: '#CBD5DE', true: `${COLORS.accent}88` }} thumbColor={dailyBackupEnabled ? COLORS.accent : '#f4f4f4'} />
           </View>
           <Action icon="📱" title="اختيار مجلد النسخة المحلية" hint={localFolderSelected ? 'تم اختيار المجلد المحلي' : 'اختر مجلدًا لحفظ نسخة الهاتف'} onPress={() => chooseFolder('local')} />
@@ -187,7 +187,7 @@ export default function SettingsScreen() {
           <Action icon="☁️" title="حفظ في Google Drive" hint="يفتح قائمة المشاركة لاختيار تطبيق Google Drive" onPress={() => runAction(shareBackupToGoogleDrive)} last />
         </View>
 
-        <View style={styles.note}><Text style={styles.noteTitle}>ملاحظة مهمة</Text><Text style={styles.noteText}>اختر مجلدًا محليًا ومجلد Google Drive مرة واحدة، ثم يحاول التطبيق حفظ النسختين يوميًا بعد الساعة 8 مساءً. يحتاج Android إلى تشغيل التطبيق بعد هذا الوقت لتشغيل آلية النسخ الحالية.</Text></View>
+        <View style={styles.note}><Text style={styles.noteTitle}>ملاحظة مهمة</Text><Text style={styles.noteText}>بعد اختيار المجلدين وتفعيل النسخ، يوقظ Android التطبيق تلقائيًا تقريبًا عند الساعة 8 مساءً لإنشاء النسختين دون فتح الواجهة. قد يؤخر Android الموعد قليلًا بسبب وضع توفير البطارية، ويجب فتح التطبيق مرة واحدة بعد تثبيت النسخة لضبط المنبه ومنح صلاحيات المجلدين.</Text></View>
         {busy && <Text style={styles.busy}>جارٍ تنفيذ العملية...</Text>}
       </ScrollView>
     </View>

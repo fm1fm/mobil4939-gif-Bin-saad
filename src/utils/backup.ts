@@ -75,8 +75,7 @@ export const saveBackupToFolder = async (directoryUri: string, date = new Date()
   return fileUri;
 };
 
-/** Runs once after 20:00 local time on the first app opening of each day. */
-export const runDailyBackupIfDue = async (): Promise<boolean> => {
+const runDailyBackup = async (requireBackupHour: boolean): Promise<boolean> => {
   const values = await AsyncStorage.multiGet([DAILY_BACKUP_ENABLED_KEY, LOCAL_BACKUP_FOLDER_KEY, GOOGLE_DRIVE_BACKUP_FOLDER_KEY, BACKUP_FOLDER_KEY, DAILY_BACKUP_LAST_DATE_KEY]);
   const enabled = values[0][1];
   const localFolderUri = values[1][1] || values[3][1];
@@ -84,7 +83,7 @@ export const runDailyBackupIfDue = async (): Promise<boolean> => {
   const lastDate = values[4][1];
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  if (enabled !== 'true' || (!localFolderUri && !driveFolderUri) || now.getHours() < DAILY_BACKUP_HOUR || lastDate === today) return false;
+  if (enabled !== 'true' || (!localFolderUri && !driveFolderUri) || (requireBackupHour && now.getHours() < DAILY_BACKUP_HOUR) || lastDate === today) return false;
   try {
     if (localFolderUri) await saveBackupToFolder(localFolderUri, new Date());
     if (driveFolderUri && driveFolderUri !== localFolderUri) await saveBackupToFolder(driveFolderUri, new Date());
@@ -94,6 +93,12 @@ export const runDailyBackupIfDue = async (): Promise<boolean> => {
     return false;
   }
 };
+
+/** Fallback for devices that do not allow the background alarm to run. */
+export const runDailyBackupIfDue = () => runDailyBackup(true);
+
+/** Called by the native Android alarm at approximately 20:00 local time. */
+export const runScheduledDailyBackup = () => runDailyBackup(false);
 
 export const shareBackup = async (title = 'مشاركة النسخة الاحتياطية'): Promise<void> => {
   const filePath = await createBackupFile();

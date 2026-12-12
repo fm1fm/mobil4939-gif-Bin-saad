@@ -2,6 +2,7 @@ import { Stack, usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { BackHandler } from 'react-native';
 import { runDailyBackupIfDue } from '@/utils/backup';
+import '@/background/backup-task';
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
