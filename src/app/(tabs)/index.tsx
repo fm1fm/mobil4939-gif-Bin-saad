@@ -28,6 +28,7 @@ export default function HomeScreen() {
     { title: 'العملاء', icon: '👥', color: COLORS.primary, onPress: () => router.push('/(tabs)/customers') },
     { title: 'المعدات', icon: '🔧', color: COLORS.secondary, onPress: () => router.push('/(tabs)/equipment') },
     { title: 'التقارير', icon: '▥', color: COLORS.success, onPress: () => router.push('/(tabs)/reports') },
+    { title: 'الإعدادات', icon: '⚙️', color: COLORS.primary, onPress: () => router.push('/(tabs)/settings') },
   ];
 
   return <View style={styles.container}>

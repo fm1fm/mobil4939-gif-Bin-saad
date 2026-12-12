@@ -8,9 +8,11 @@ import { getCustomers, getEquipments, getInvoices } from './database';
 const BACKUP_APP_ID = 'ben-saad-rental';
 const BACKUP_VERSION = 1;
 export const BACKUP_FOLDER_KEY = 'daily_backup_folder_uri';
+export const LOCAL_BACKUP_FOLDER_KEY = 'daily_local_backup_folder_uri';
+export const GOOGLE_DRIVE_BACKUP_FOLDER_KEY = 'daily_google_drive_backup_folder_uri';
 export const DAILY_BACKUP_ENABLED_KEY = 'daily_backup_enabled';
 export const DAILY_BACKUP_LAST_DATE_KEY = 'daily_backup_last_date';
-export const DAILY_BACKUP_HOUR = 6;
+export const DAILY_BACKUP_HOUR = 20;
 
 type BackupPayload = {
   app: string;
@@ -46,10 +48,24 @@ export const chooseDailyBackupFolder = async (): Promise<string | null> => {
   const result = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
   if (!result.granted) return null;
   await AsyncStorage.setItem(BACKUP_FOLDER_KEY, result.directoryUri);
+  await AsyncStorage.setItem(LOCAL_BACKUP_FOLDER_KEY, result.directoryUri);
   return result.directoryUri;
 };
 
 export const getDailyBackupFolder = () => AsyncStorage.getItem(BACKUP_FOLDER_KEY);
+
+export const chooseBackupFolder = async (kind: 'local' | 'googleDrive'): Promise<string | null> => {
+  if (Platform.OS !== 'android') throw new Error('ANDROID_ONLY');
+  const result = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+  if (!result.granted) return null;
+  const key = kind === 'local' ? LOCAL_BACKUP_FOLDER_KEY : GOOGLE_DRIVE_BACKUP_FOLDER_KEY;
+  await AsyncStorage.setItem(key, result.directoryUri);
+  if (kind === 'local') await AsyncStorage.setItem(BACKUP_FOLDER_KEY, result.directoryUri);
+  return result.directoryUri;
+};
+
+export const getBackupFolder = (kind: 'local' | 'googleDrive') =>
+  AsyncStorage.getItem(kind === 'local' ? LOCAL_BACKUP_FOLDER_KEY : GOOGLE_DRIVE_BACKUP_FOLDER_KEY);
 
 export const saveBackupToFolder = async (directoryUri: string, date = new Date()): Promise<string> => {
   const payload = await createBackupPayload();
@@ -59,17 +75,19 @@ export const saveBackupToFolder = async (directoryUri: string, date = new Date()
   return fileUri;
 };
 
-/** Runs once after 06:00 local time on the first app opening of each day. */
+/** Runs once after 20:00 local time on the first app opening of each day. */
 export const runDailyBackupIfDue = async (): Promise<boolean> => {
-  const values = await AsyncStorage.multiGet([DAILY_BACKUP_ENABLED_KEY, BACKUP_FOLDER_KEY, DAILY_BACKUP_LAST_DATE_KEY]);
+  const values = await AsyncStorage.multiGet([DAILY_BACKUP_ENABLED_KEY, LOCAL_BACKUP_FOLDER_KEY, GOOGLE_DRIVE_BACKUP_FOLDER_KEY, BACKUP_FOLDER_KEY, DAILY_BACKUP_LAST_DATE_KEY]);
   const enabled = values[0][1];
-  const folderUri = values[1][1];
-  const lastDate = values[2][1];
+  const localFolderUri = values[1][1] || values[3][1];
+  const driveFolderUri = values[2][1];
+  const lastDate = values[4][1];
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  if (enabled !== 'true' || !folderUri || now.getHours() < DAILY_BACKUP_HOUR || lastDate === today) return false;
+  if (enabled !== 'true' || (!localFolderUri && !driveFolderUri) || now.getHours() < DAILY_BACKUP_HOUR || lastDate === today) return false;
   try {
-    await saveBackupToFolder(folderUri, new Date());
+    if (localFolderUri) await saveBackupToFolder(localFolderUri, new Date());
+    if (driveFolderUri && driveFolderUri !== localFolderUri) await saveBackupToFolder(driveFolderUri, new Date());
     await AsyncStorage.setItem(DAILY_BACKUP_LAST_DATE_KEY, today);
     return true;
   } catch {

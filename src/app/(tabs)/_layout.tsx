@@ -66,6 +66,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="customers"
         options={{
+          href: null,
           title: 'العملاء',
           tabBarLabel: 'العملاء',
           tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👥</Text>,
@@ -74,6 +75,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="equipment"
         options={{
+          href: null,
           title: 'المعدات',
           tabBarLabel: 'المعدات',
           tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🔧</Text>,
@@ -90,6 +92,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="settings"
         options={{
+          href: null,
           title: 'الإعدادات',
           tabBarLabel: 'الإعدادات',
           tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>⚙️</Text>,
@@ -116,17 +119,18 @@ function BottomNavigation({ state, descriptors, navigation }: any) {
         <Text style={styles.backText}>← رجوع</Text>
       </Pressable>
       <View style={styles.tabsRow}>
-        {state.routes.map((route: any, index: number) => {
+        {state.routes.filter((route: any) => descriptors[route.key].options.href !== null).map((route: any) => {
           const { options } = descriptors[route.key];
-          const focused = state.index === index;
+          const focused = state.routes[state.index]?.key === route.key;
           const color = focused ? COLORS.accent : '#A8B8C6';
           const onPress = () => {
             const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
             if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
           };
+          const isInvoices = route.name === 'invoices';
           return (
-            <Pressable key={route.key} onPress={onPress} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: focused }}>
-              {options.tabBarIcon?.({ focused, color, size: 20 })}
+            <Pressable key={route.key} onPress={onPress} style={[styles.tab, isInvoices && styles.invoiceTab]} accessibilityRole="tab" accessibilityState={{ selected: focused }}>
+              {isInvoices && focused ? <View style={styles.invoiceBubble}>{options.tabBarIcon?.({ focused, color, size: 20 })}</View> : options.tabBarIcon?.({ focused, color, size: 20 })}
               <Text style={[styles.label, { color }]}>{options.tabBarLabel ?? options.title ?? route.name}</Text>
             </Pressable>
           );
@@ -142,6 +146,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.65 },
   backText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   tabsRow: { flexDirection: 'row', minHeight: 56, alignItems: 'center' },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 3 }, invoiceTab: { transform: [{ scale: 1.08 }] }, invoiceBubble: { width: 60, height: 60, marginTop: -22, borderRadius: 30, backgroundColor: '#fff', borderWidth: 4, borderColor: COLORS.accent, alignItems: 'center', justifyContent: 'center', elevation: 6 },
   label: { fontSize: 10, lineHeight: 14, fontWeight: '600', marginTop: 1 },
 });

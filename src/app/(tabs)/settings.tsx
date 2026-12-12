@@ -5,7 +5,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, COMPANY_INFO } from '@/constants/company';
-import { DAILY_BACKUP_ENABLED_KEY, chooseDailyBackupFolder, createBackupFile, exportBackup, getDailyBackupFolder, importBackup, shareBackup, shareBackupToGoogleDrive } from '@/utils/backup';
+import { DAILY_BACKUP_ENABLED_KEY, chooseBackupFolder, createBackupFile, exportBackup, getBackupFolder, importBackup, shareBackup, shareBackupToGoogleDrive } from '@/utils/backup';
 import { CompanySettings, DEFAULT_COMPANY_SETTINGS, getCompanySettings, saveCompanySettings } from '@/utils/company-settings';
 
 const NOTIFICATIONS_KEY = 'notifications_enabled';
@@ -14,7 +14,8 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [dailyBackupEnabled, setDailyBackupEnabled] = useState(false);
-  const [folderSelected, setFolderSelected] = useState(false);
+  const [localFolderSelected, setLocalFolderSelected] = useState(false);
+  const [driveFolderSelected, setDriveFolderSelected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [companySettings, setCompanySettings] = useState<CompanySettings>(DEFAULT_COMPANY_SETTINGS);
   const [headerSaving, setHeaderSaving] = useState(false);
@@ -24,9 +25,10 @@ export default function SettingsScreen() {
     AsyncStorage.getItem(NOTIFICATIONS_KEY).then(value => {
       if (value !== null) setNotificationsEnabled(value === 'true');
     });
-    Promise.all([AsyncStorage.getItem(DAILY_BACKUP_ENABLED_KEY), getDailyBackupFolder()]).then(([enabled, folder]) => {
+    Promise.all([AsyncStorage.getItem(DAILY_BACKUP_ENABLED_KEY), getBackupFolder('local'), getBackupFolder('googleDrive')]).then(([enabled, localFolder, driveFolder]) => {
       setDailyBackupEnabled(enabled === 'true');
-      setFolderSelected(Boolean(folder));
+      setLocalFolderSelected(Boolean(localFolder));
+      setDriveFolderSelected(Boolean(driveFolder));
     });
     getCompanySettings().then(setCompanySettings);
   }, []);
@@ -37,12 +39,13 @@ export default function SettingsScreen() {
     Alert.alert('إدارة الإشعارات', value ? 'تم تفعيل الإشعارات' : 'تم إيقاف الإشعارات');
   };
 
-  const chooseFolder = async () => {
+  const chooseFolder = async (kind: 'local' | 'googleDrive') => {
     try {
-      const folder = await chooseDailyBackupFolder();
+      const folder = await chooseBackupFolder(kind);
       if (folder) {
-        setFolderSelected(true);
-        Alert.alert('تم اختيار المجلد', 'سيتم حفظ نسخة واحدة يوميًا باسم تاريخ اليوم بعد الساعة 6 صباحًا داخل المجلد الذي اخترته. يمكنك اختيار مجلد Google Drive من نافذة النظام.');
+        if (kind === 'local') setLocalFolderSelected(true);
+        else setDriveFolderSelected(true);
+        Alert.alert('تم اختيار المجلد', kind === 'local' ? 'تم اختيار مجلد النسخة المحلية. سيُحفظ ملف يومي بعد الساعة 8 مساءً.' : 'تم اختيار مجلد Google Drive. سيُحفظ ملف يومي بعد الساعة 8 مساءً عند توفر صلاحية الكتابة.');
       }
     } catch {
       Alert.alert('تعذر اختيار المجلد', 'اختر مجلدًا يمكن للتطبيق الكتابة بداخله.');
@@ -50,8 +53,8 @@ export default function SettingsScreen() {
   };
 
   const toggleDailyBackup = async (value: boolean) => {
-    if (value && !folderSelected) {
-      Alert.alert('اختر المجلد أولًا', 'اضغط على «اختيار مجلد الحفظ» ثم فعّل النسخ اليومية.');
+    if (value && (!localFolderSelected || !driveFolderSelected)) {
+      Alert.alert('اختر المجلدين أولًا', 'اختر مجلد النسخة المحلية ومجلد Google Drive ثم فعّل النسخ اليومية.');
       return;
     }
     setDailyBackupEnabled(value);
@@ -164,10 +167,11 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <View style={styles.settingRow}>
             <View style={styles.rowIcon}><Text>📅</Text></View>
-            <View style={styles.rowText}><Text style={styles.rowTitle}>نسخة يومية تلقائية</Text><Text style={styles.rowHint}>تحفظ بعد الساعة 6 صباحًا عند أول فتح للتطبيق</Text></View>
+            <View style={styles.rowText}><Text style={styles.rowTitle}>نسخة يومية تلقائية</Text><Text style={styles.rowHint}>تحفظ بعد الساعة 8 مساءً عند أول فتح للتطبيق</Text></View>
             <Switch value={dailyBackupEnabled} onValueChange={toggleDailyBackup} trackColor={{ false: '#CBD5DE', true: `${COLORS.accent}88` }} thumbColor={dailyBackupEnabled ? COLORS.accent : '#f4f4f4'} />
           </View>
-          <Action icon="📁" title="اختيار مجلد الحفظ" hint={folderSelected ? 'تم اختيار مجلد الحفظ' : 'اختر مجلدًا محليًا أو مجلدًا داخل Google Drive'} onPress={chooseFolder} last />
+          <Action icon="📱" title="اختيار مجلد النسخة المحلية" hint={localFolderSelected ? 'تم اختيار المجلد المحلي' : 'اختر مجلدًا لحفظ نسخة الهاتف'} onPress={() => chooseFolder('local')} />
+          <Action icon="☁️" title="اختيار مجلد Google Drive" hint={driveFolderSelected ? 'تم اختيار مجلد Google Drive' : 'اختر مجلد Drive من نافذة النظام'} onPress={() => chooseFolder('googleDrive')} last />
         </View>
 
         <Text style={styles.groupTitle}>إدارة النسخ الاحتياطية</Text>
@@ -183,7 +187,7 @@ export default function SettingsScreen() {
           <Action icon="☁️" title="حفظ في Google Drive" hint="يفتح قائمة المشاركة لاختيار تطبيق Google Drive" onPress={() => runAction(shareBackupToGoogleDrive)} last />
         </View>
 
-        <View style={styles.note}><Text style={styles.noteTitle}>ملاحظة مهمة</Text><Text style={styles.noteText}>لحفظ النسخة في Google Drive، اختر Google Drive من قائمة المشاركة بعد الضغط على الزر. لا يتم حذف بيانات الهاتف عند إنشاء أو تصدير النسخة.</Text></View>
+        <View style={styles.note}><Text style={styles.noteTitle}>ملاحظة مهمة</Text><Text style={styles.noteText}>اختر مجلدًا محليًا ومجلد Google Drive مرة واحدة، ثم يحاول التطبيق حفظ النسختين يوميًا بعد الساعة 8 مساءً. يحتاج Android إلى تشغيل التطبيق بعد هذا الوقت لتشغيل آلية النسخ الحالية.</Text></View>
         {busy && <Text style={styles.busy}>جارٍ تنفيذ العملية...</Text>}
       </ScrollView>
     </View>

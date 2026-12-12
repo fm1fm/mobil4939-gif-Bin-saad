@@ -6,6 +6,7 @@ import { COLORS, COMPANY_INFO } from '@/constants/company';
 import { formatGregorianDate } from '@/utils/date-format';
 import { formatReportNumber } from '@/utils/reporting';
 import { getInvoiceReportDate, invoiceNet, monthKey } from '@/utils/reporting';
+import DateTimePicker from 'react-native-date-picker';
 
 const MONTH_NAMES = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
@@ -26,6 +27,8 @@ export default function ReportsScreen() {
   const [selectedMonth, setSelectedMonth] = useState(today.getMonth());
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [showLastSevenDays, setShowLastSevenDays] = useState(false);
+  const [dailyDate, setDailyDate] = useState(today);
+  const [showDailyDatePicker, setShowDailyDatePicker] = useState(false);
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -85,10 +88,10 @@ export default function ReportsScreen() {
   }), [invoices]);
 
   const dailySummary = useMemo(() => {
-    const todayKey = dateKey(today);
+    const selectedDailyKey = dateKey(dailyDate);
     const matches = invoices.filter(invoice => {
       const date = reportDate(invoice);
-      return date ? dateKey(date) === todayKey : false;
+      return date ? dateKey(date) === selectedDailyKey : false;
     });
     return {
       invoices: matches.length,
@@ -96,10 +99,9 @@ export default function ReportsScreen() {
       paid: matches.reduce((sum, invoice) => sum + Math.max(0, invoice.paid), 0),
       remaining: matches.reduce((sum, invoice) => sum + Math.max(0, invoice.remaining), 0),
     };
-  }, [invoices]);
+  }, [dailyDate, invoices]);
 
   const maxWeeklyRevenue = Math.max(...weeklyRows.map(row => row.revenue), 1);
-  const maxAnnualRevenue = Math.max(...months.map(row => row.revenue), 1);
 
   const moveMonth = (delta: number) => {
     const next = new Date(selectedYear, selectedMonth + delta, 1);
@@ -171,14 +173,9 @@ export default function ReportsScreen() {
           {months.map((row, index) => <TouchableOpacity key={row.key} style={[styles.tableRow, index === months.length - 1 && styles.noBorder]} onPress={() => router.push(`/monthly-revenue/${row.key}`)} activeOpacity={0.7}><Text style={styles.colNumber}>{row.number}</Text><Text style={styles.colMonth}>{row.month}</Text><Text style={styles.colInvoices}>{formatReportNumber(row.invoices)}</Text><Text style={styles.colRevenue}>{formatReportNumber(row.revenue)} ريال</Text></TouchableOpacity>)}
         </View>
 
-        <View style={styles.sectionHeader}><Text style={styles.sectionHeaderText}>مقارنة الإيرادات خلال العام</Text></View>
-        <View style={styles.annualChartCard}>
-          <View style={styles.annualBars}>{months.map(row => <View key={row.key} style={styles.annualColumn}><View style={[styles.annualBar, { height: Math.max(3, (row.revenue / maxAnnualRevenue) * 118) }]} /><Text style={styles.annualLabel}>{row.month.slice(0, 3)}</Text></View>)}</View>
-        </View>
-
         <View style={styles.sectionHeader}><Text style={styles.sectionHeaderText}>التقرير اليومي</Text></View>
         <View style={styles.todayDailyCard}>
-          <Text style={styles.todayDailyTitle}>ملخص اليوم — {formatGregorianDate(today.toISOString())}</Text>
+          <View style={styles.dailyTitleRow}><Text style={styles.todayDailyTitle}>ملخص اليوم — {formatGregorianDate(dailyDate.toISOString())}</Text><TouchableOpacity style={styles.dailyDateButton} onPress={() => setShowDailyDatePicker(true)}><Text style={styles.dailyDateButtonText}>اختيار يوم</Text></TouchableOpacity></View>
           <View style={styles.todayDailyGrid}>
             <View style={styles.todayDailyItem}><Text style={styles.todayDailyLabel}>الفواتير</Text><Text style={styles.todayDailyValue}>{formatReportNumber(dailySummary.invoices)}</Text></View>
             <View style={styles.todayDailyItem}><Text style={styles.todayDailyLabel}>الإيرادات</Text><Text style={styles.todayDailyValue}>{formatReportNumber(dailySummary.revenue)} ر.ي</Text></View>
@@ -186,6 +183,7 @@ export default function ReportsScreen() {
             <View style={styles.todayDailyItem}><Text style={styles.todayDailyLabel}>المتبقي</Text><Text style={[styles.todayDailyValue, { color: '#C73129' }]}>{formatReportNumber(dailySummary.remaining)} ر.ي</Text></View>
           </View>
         </View>
+        <DateTimePicker modal mode="date" open={showDailyDatePicker} date={dailyDate} onConfirm={date => { setShowDailyDatePicker(false); setDailyDate(date); }} onCancel={() => setShowDailyDatePicker(false)} />
         <TouchableOpacity style={styles.sectionHeader} onPress={() => setShowLastSevenDays(value => !value)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="تفاصيل آخر 7 أيام">
           <Text style={styles.sectionHeaderText}>تفاصيل آخر 7 أيام</Text><Text style={styles.collapseIcon}>{showLastSevenDays ? '⌃' : '⌄'}</Text>
         </TouchableOpacity>
@@ -215,5 +213,5 @@ const styles = StyleSheet.create({
   yearSelector: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 7 }, yearLabel: { color: '#172432', fontSize: 14, fontWeight: '800' }, yearBox: { width: 150, height: 38, borderWidth: 1, borderColor: '#CBD2DA', backgroundColor: '#fff', borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }, yearNext: { backgroundColor: '#E7EBF1', borderRadius: 7, height: 38, width: 38, alignItems: 'center', justifyContent: 'center' },
   tableCard: { backgroundColor: '#fff', borderRadius: 9, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: '#CBD2DA' }, tableRow: { minHeight: 36, flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#D5D9DE', paddingHorizontal: 5 }, colNumber: { width: 28, color: '#172432', textAlign: 'center', fontSize: 11, fontWeight: '800' }, colMonth: { flex: 1, color: '#172432', textAlign: 'center', fontSize: 12, fontWeight: '700' }, colInvoices: { flex: 1.15, color: '#172432', textAlign: 'center', fontSize: 11 }, colRevenue: { flex: 1.55, color: '#172432', textAlign: 'center', fontSize: 11, fontWeight: '800' }, tableHeaderText: { color: '#fff' }, tableHeader: { backgroundColor: '#172432', minHeight: 38, flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 5 }, noBorder: { borderBottomWidth: 0 },
   annualChartCard: { backgroundColor: '#fff', borderRadius: 10, padding: 12, marginBottom: 10 }, annualBars: { height: 155, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#AEB8C1', paddingHorizontal: 3 }, annualColumn: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }, annualBar: { width: '60%', backgroundColor: '#FFC21A', minHeight: 3 }, annualLabel: { color: '#172432', fontSize: 8, marginTop: 4, transform: [{ rotate: '-35deg' }] },
-  todayDailyCard: { backgroundColor: '#fff', borderRadius: 10, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#D8E1E8' }, todayDailyTitle: { color: '#172432', fontSize: 13, fontWeight: '900', textAlign: 'right', marginBottom: 8 }, todayDailyGrid: { flexDirection: 'row-reverse', gap: 6 }, todayDailyItem: { flex: 1, backgroundColor: '#F3F6F8', borderRadius: 8, paddingVertical: 8, alignItems: 'center' }, todayDailyLabel: { color: '#60758A', fontSize: 9, fontWeight: '700' }, todayDailyValue: { color: '#159BC2', fontSize: 11, fontWeight: '900', marginTop: 4, textAlign: 'center' }, dailyCard: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 10, marginBottom: 10 }, dailyRow: { minHeight: 49, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E1E5E9' }, dailyDate: { color: '#172432', fontSize: 11, fontWeight: '800', textAlign: 'right' }, dailyCount: { color: '#60758A', fontSize: 10, marginTop: 2, textAlign: 'right' }, dailyAmount: { color: '#159BC2', fontSize: 13, fontWeight: '900' }, shareButton: { backgroundColor: '#1C2A38', borderRadius: 9, paddingVertical: 13, alignItems: 'center', marginTop: 4, marginBottom: 8 }, shareText: { color: '#FFC21A', fontSize: 14, fontWeight: '900' }, refreshButton: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#CBD2DA', borderRadius: 9, paddingVertical: 12, alignItems: 'center' }, refreshText: { color: '#172432', fontSize: 13, fontWeight: '800' },
+  todayDailyCard: { backgroundColor: '#fff', borderRadius: 10, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#D8E1E8' }, dailyTitleRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }, todayDailyTitle: { color: '#172432', fontSize: 13, fontWeight: '900', textAlign: 'right' }, dailyDateButton: { backgroundColor: '#E7EBF1', borderRadius: 7, paddingHorizontal: 9, paddingVertical: 6 }, dailyDateButtonText: { color: '#172432', fontSize: 10, fontWeight: '800' }, todayDailyGrid: { flexDirection: 'row-reverse', gap: 6 }, todayDailyItem: { flex: 1, backgroundColor: '#F3F6F8', borderRadius: 8, paddingVertical: 8, alignItems: 'center' }, todayDailyLabel: { color: '#60758A', fontSize: 9, fontWeight: '700' }, todayDailyValue: { color: '#159BC2', fontSize: 11, fontWeight: '900', marginTop: 4, textAlign: 'center' }, dailyCard: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 10, marginBottom: 10 }, dailyRow: { minHeight: 49, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E1E5E9' }, dailyDate: { color: '#172432', fontSize: 11, fontWeight: '800', textAlign: 'right' }, dailyCount: { color: '#60758A', fontSize: 10, marginTop: 2, textAlign: 'right' }, dailyAmount: { color: '#159BC2', fontSize: 13, fontWeight: '900' }, shareButton: { backgroundColor: '#1C2A38', borderRadius: 9, paddingVertical: 13, alignItems: 'center', marginTop: 4, marginBottom: 8 }, shareText: { color: '#FFC21A', fontSize: 14, fontWeight: '900' }, refreshButton: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#CBD2DA', borderRadius: 9, paddingVertical: 12, alignItems: 'center' }, refreshText: { color: '#172432', fontSize: 13, fontWeight: '800' },
 });
