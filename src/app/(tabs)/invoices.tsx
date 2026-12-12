@@ -17,6 +17,20 @@ import { COLORS } from '@/constants/company';
 import InvoiceCard from '@/components/InvoiceCard';
 import { shareViaWhatsApp } from '@/utils/android-services';
 
+const dateSearchTokens = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return [];
+  const year = String(date.getFullYear());
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return [
+    `${year}${month}${day}`,
+    `${day}${month}${year}`,
+    `${year}${Number(month)}${Number(day)}`,
+    `${Number(day)}${Number(month)}${year}`,
+  ];
+};
+
 export default function InvoicesScreen() {
   const router = useRouter();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -81,7 +95,13 @@ export default function InvoicesScreen() {
       String(inv.remaining),
       inv.total.toLocaleString('en-US'),
     ].join(' ').toLowerCase().replace(/[٬,\s]/g, '');
-    return searchable.includes(normalizedQuery) || inv.customerName.toLowerCase().includes(query);
+    const dateSearchable = [inv.startDate, inv.endDate, inv.createdAt]
+      .flatMap(dateSearchTokens)
+      .join('');
+    const normalizedDateQuery = normalizedQuery.replace(/[-/\.]/g, '');
+    return searchable.includes(normalizedQuery)
+      || inv.customerName.toLowerCase().includes(query)
+      || dateSearchable.includes(normalizedDateQuery);
   });
 
   return (
@@ -124,7 +144,7 @@ export default function InvoicesScreen() {
         <TextInput
           value={searchText}
           onChangeText={setSearchText}
-          placeholder="ابحث باسم العميل أو مبلغ الفاتورة..."
+          placeholder="ابحث بالعميل أو المبلغ أو التاريخ..."
           placeholderTextColor={COLORS.secondary}
           style={styles.searchInput}
           keyboardType="default"

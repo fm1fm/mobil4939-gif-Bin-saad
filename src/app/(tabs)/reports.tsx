@@ -25,6 +25,7 @@ export default function ReportsScreen() {
   const [selectedYear, setSelectedYear] = useState(today.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(today.getMonth());
   const [showMonthPicker, setShowMonthPicker] = useState(false);
+  const [showLastSevenDays, setShowLastSevenDays] = useState(false);
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -82,6 +83,20 @@ export default function ReportsScreen() {
     });
     return { key, label: formatGregorianDate(date.toISOString()), invoices: matches.length, revenue: matches.reduce((sum, invoice) => sum + invoiceNet(invoice), 0) };
   }), [invoices]);
+
+  const dailySummary = useMemo(() => {
+    const todayKey = dateKey(today);
+    const matches = invoices.filter(invoice => {
+      const date = reportDate(invoice);
+      return date ? dateKey(date) === todayKey : false;
+    });
+    return {
+      invoices: matches.length,
+      revenue: matches.reduce((sum, invoice) => sum + invoiceNet(invoice), 0),
+      paid: matches.reduce((sum, invoice) => sum + Math.max(0, invoice.paid), 0),
+      remaining: matches.reduce((sum, invoice) => sum + Math.max(0, invoice.remaining), 0),
+    };
+  }, [invoices]);
 
   const maxWeeklyRevenue = Math.max(...weeklyRows.map(row => row.revenue), 1);
   const maxAnnualRevenue = Math.max(...months.map(row => row.revenue), 1);
@@ -161,8 +176,20 @@ export default function ReportsScreen() {
           <View style={styles.annualBars}>{months.map(row => <View key={row.key} style={styles.annualColumn}><View style={[styles.annualBar, { height: Math.max(3, (row.revenue / maxAnnualRevenue) * 118) }]} /><Text style={styles.annualLabel}>{row.month.slice(0, 3)}</Text></View>)}</View>
         </View>
 
-        <View style={styles.sectionHeader}><Text style={styles.sectionHeaderText}>التقرير اليومي لآخر 7 أيام</Text></View>
-        <View style={styles.dailyCard}>{dailyRows.map((row, index) => <View key={row.key} style={[styles.dailyRow, index === dailyRows.length - 1 && styles.noBorder]}><View><Text style={styles.dailyDate}>{row.label}</Text><Text style={styles.dailyCount}>{formatReportNumber(row.invoices)} فاتورة</Text></View><Text style={styles.dailyAmount}>{formatReportNumber(row.revenue)} ر.ي</Text></View>)}</View>
+        <View style={styles.sectionHeader}><Text style={styles.sectionHeaderText}>التقرير اليومي</Text></View>
+        <View style={styles.todayDailyCard}>
+          <Text style={styles.todayDailyTitle}>ملخص اليوم — {formatGregorianDate(today.toISOString())}</Text>
+          <View style={styles.todayDailyGrid}>
+            <View style={styles.todayDailyItem}><Text style={styles.todayDailyLabel}>الفواتير</Text><Text style={styles.todayDailyValue}>{formatReportNumber(dailySummary.invoices)}</Text></View>
+            <View style={styles.todayDailyItem}><Text style={styles.todayDailyLabel}>الإيرادات</Text><Text style={styles.todayDailyValue}>{formatReportNumber(dailySummary.revenue)} ر.ي</Text></View>
+            <View style={styles.todayDailyItem}><Text style={styles.todayDailyLabel}>المحصل</Text><Text style={[styles.todayDailyValue, { color: '#2F8A5B' }]}>{formatReportNumber(dailySummary.paid)} ر.ي</Text></View>
+            <View style={styles.todayDailyItem}><Text style={styles.todayDailyLabel}>المتبقي</Text><Text style={[styles.todayDailyValue, { color: '#C73129' }]}>{formatReportNumber(dailySummary.remaining)} ر.ي</Text></View>
+          </View>
+        </View>
+        <TouchableOpacity style={styles.sectionHeader} onPress={() => setShowLastSevenDays(value => !value)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="تفاصيل آخر 7 أيام">
+          <Text style={styles.sectionHeaderText}>تفاصيل آخر 7 أيام</Text><Text style={styles.collapseIcon}>{showLastSevenDays ? '⌃' : '⌄'}</Text>
+        </TouchableOpacity>
+        {showLastSevenDays && <View style={styles.dailyCard}>{dailyRows.map((row, index) => <View key={row.key} style={[styles.dailyRow, index === dailyRows.length - 1 && styles.noBorder]}><View><Text style={styles.dailyDate}>{row.label}</Text><Text style={styles.dailyCount}>{formatReportNumber(row.invoices)} فاتورة</Text></View><Text style={styles.dailyAmount}>{formatReportNumber(row.revenue)} ر.ي</Text></View>)}</View>}
 
         <TouchableOpacity style={styles.shareButton} onPress={shareReport}><Text style={styles.shareText}>مشاركة التقرير</Text></TouchableOpacity>
         <TouchableOpacity style={styles.refreshButton} onPress={() => void loadReports()}><Text style={styles.refreshText}>تحديث البيانات</Text></TouchableOpacity>
@@ -183,10 +210,10 @@ const styles = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(8, 18, 28, 0.55)', justifyContent: 'center', padding: 22 }, monthModal: { backgroundColor: '#fff', borderRadius: 16, padding: 16, elevation: 8 }, monthModalHeader: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E5E9ED', paddingBottom: 12, marginBottom: 14 }, monthModalTitle: { color: '#172432', fontSize: 19, fontWeight: '900' }, modalClose: { color: '#60758A', fontSize: 30, lineHeight: 30 }, monthGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }, monthOption: { width: '31.8%', minHeight: 45, borderRadius: 9, backgroundColor: '#F2F5F8', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E1E6EB' }, monthOptionSelected: { backgroundColor: '#FFC21A', borderColor: '#E5A72E' }, monthOptionText: { color: '#172432', fontSize: 13, fontWeight: '700' }, monthOptionTextSelected: { color: '#101820', fontWeight: '900' },
   summaryRow: { flexDirection: 'row-reverse', gap: 7, marginBottom: 9 }, summaryCard: { flex: 1, minHeight: 143, borderRadius: 12, padding: 9, alignItems: 'center', justifyContent: 'center', elevation: 2 }, summaryDark: { backgroundColor: '#1C2A38' }, summaryYellow: { backgroundColor: '#FFC21A' }, summaryIcon: { color: '#FFC21A', fontSize: 27, fontWeight: '900', marginBottom: 3 }, summaryIconDark: { color: '#172432' }, summaryTitle: { color: '#fff', fontSize: 15, fontWeight: '800', textAlign: 'center' }, summaryTitleDark: { color: '#172432' }, summarySubtitle: { color: '#172432', fontSize: 10, fontWeight: '700', textAlign: 'center' }, summaryValue: { color: '#fff', fontSize: 22, fontWeight: '900', marginTop: 7, textAlign: 'center' }, summaryValueDark: { color: '#172432' }, summaryCurrency: { fontSize: 11 },
   remainingCard: { backgroundColor: '#E7EBF2', borderRadius: 10, minHeight: 55, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 10 }, remainingIcon: { color: '#172432', fontSize: 26 }, remainingLabel: { color: '#172432', fontSize: 17, fontWeight: '900' }, remainingValue: { color: '#C73129', fontSize: 20, fontWeight: '900' }, remainingCurrency: { fontSize: 11 },
-  sectionHeader: { backgroundColor: '#111C27', minHeight: 39, borderRadius: 7, marginTop: 2, marginBottom: 6, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8 }, sectionHeaderText: { color: '#fff', fontSize: 17, fontWeight: '900' }, sectionHeaderIcon: { color: '#FFC21A', fontSize: 21 },
+  sectionHeader: { backgroundColor: '#111C27', minHeight: 39, borderRadius: 7, marginTop: 2, marginBottom: 6, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8 }, sectionHeaderText: { color: '#fff', fontSize: 17, fontWeight: '900' }, sectionHeaderIcon: { color: '#FFC21A', fontSize: 21 }, collapseIcon: { color: '#FFC21A', fontSize: 24, fontWeight: '900', lineHeight: 24 },
   chartCard: { backgroundColor: '#fff', borderRadius: 10, padding: 10, marginBottom: 10, elevation: 1 }, chartArea: { height: 188, flexDirection: 'row' }, yAxis: { width: 37, justifyContent: 'space-between', paddingVertical: 3 }, yAxisText: { color: '#1B2733', fontSize: 10 }, barArea: { flex: 1, position: 'relative', justifyContent: 'flex-end' }, gridLine: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#E2E6EA' }, barsRow: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', paddingTop: 7, paddingBottom: 2 }, barColumn: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }, bar: { width: '48%', minWidth: 24, backgroundColor: '#FFC21A' }, barValue: { color: '#172432', fontSize: 11, fontWeight: '900', marginBottom: 3 }, barLabel: { color: '#172432', fontSize: 10, marginTop: 5 },
   yearSelector: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 7 }, yearLabel: { color: '#172432', fontSize: 14, fontWeight: '800' }, yearBox: { width: 150, height: 38, borderWidth: 1, borderColor: '#CBD2DA', backgroundColor: '#fff', borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }, yearNext: { backgroundColor: '#E7EBF1', borderRadius: 7, height: 38, width: 38, alignItems: 'center', justifyContent: 'center' },
   tableCard: { backgroundColor: '#fff', borderRadius: 9, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: '#CBD2DA' }, tableRow: { minHeight: 36, flexDirection: 'row-reverse', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#D5D9DE', paddingHorizontal: 5 }, colNumber: { width: 28, color: '#172432', textAlign: 'center', fontSize: 11, fontWeight: '800' }, colMonth: { flex: 1, color: '#172432', textAlign: 'center', fontSize: 12, fontWeight: '700' }, colInvoices: { flex: 1.15, color: '#172432', textAlign: 'center', fontSize: 11 }, colRevenue: { flex: 1.55, color: '#172432', textAlign: 'center', fontSize: 11, fontWeight: '800' }, tableHeaderText: { color: '#fff' }, tableHeader: { backgroundColor: '#172432', minHeight: 38, flexDirection: 'row-reverse', alignItems: 'center', paddingHorizontal: 5 }, noBorder: { borderBottomWidth: 0 },
   annualChartCard: { backgroundColor: '#fff', borderRadius: 10, padding: 12, marginBottom: 10 }, annualBars: { height: 155, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#AEB8C1', paddingHorizontal: 3 }, annualColumn: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }, annualBar: { width: '60%', backgroundColor: '#FFC21A', minHeight: 3 }, annualLabel: { color: '#172432', fontSize: 8, marginTop: 4, transform: [{ rotate: '-35deg' }] },
-  dailyCard: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 10, marginBottom: 10 }, dailyRow: { minHeight: 49, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E1E5E9' }, dailyDate: { color: '#172432', fontSize: 11, fontWeight: '800', textAlign: 'right' }, dailyCount: { color: '#60758A', fontSize: 10, marginTop: 2, textAlign: 'right' }, dailyAmount: { color: '#159BC2', fontSize: 13, fontWeight: '900' }, shareButton: { backgroundColor: '#1C2A38', borderRadius: 9, paddingVertical: 13, alignItems: 'center', marginTop: 4, marginBottom: 8 }, shareText: { color: '#FFC21A', fontSize: 14, fontWeight: '900' }, refreshButton: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#CBD2DA', borderRadius: 9, paddingVertical: 12, alignItems: 'center' }, refreshText: { color: '#172432', fontSize: 13, fontWeight: '800' },
+  todayDailyCard: { backgroundColor: '#fff', borderRadius: 10, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#D8E1E8' }, todayDailyTitle: { color: '#172432', fontSize: 13, fontWeight: '900', textAlign: 'right', marginBottom: 8 }, todayDailyGrid: { flexDirection: 'row-reverse', gap: 6 }, todayDailyItem: { flex: 1, backgroundColor: '#F3F6F8', borderRadius: 8, paddingVertical: 8, alignItems: 'center' }, todayDailyLabel: { color: '#60758A', fontSize: 9, fontWeight: '700' }, todayDailyValue: { color: '#159BC2', fontSize: 11, fontWeight: '900', marginTop: 4, textAlign: 'center' }, dailyCard: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 10, marginBottom: 10 }, dailyRow: { minHeight: 49, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E1E5E9' }, dailyDate: { color: '#172432', fontSize: 11, fontWeight: '800', textAlign: 'right' }, dailyCount: { color: '#60758A', fontSize: 10, marginTop: 2, textAlign: 'right' }, dailyAmount: { color: '#159BC2', fontSize: 13, fontWeight: '900' }, shareButton: { backgroundColor: '#1C2A38', borderRadius: 9, paddingVertical: 13, alignItems: 'center', marginTop: 4, marginBottom: 8 }, shareText: { color: '#FFC21A', fontSize: 14, fontWeight: '900' }, refreshButton: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#CBD2DA', borderRadius: 9, paddingVertical: 12, alignItems: 'center' }, refreshText: { color: '#172432', fontSize: 13, fontWeight: '800' },
 });
