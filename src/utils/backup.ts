@@ -12,6 +12,7 @@ export const LOCAL_BACKUP_FOLDER_KEY = 'daily_local_backup_folder_uri';
 export const GOOGLE_DRIVE_BACKUP_FOLDER_KEY = 'daily_google_drive_backup_folder_uri';
 export const DAILY_BACKUP_ENABLED_KEY = 'daily_backup_enabled';
 export const DAILY_BACKUP_LAST_DATE_KEY = 'daily_backup_last_date';
+export const DAILY_BACKUP_LOCK_KEY = 'daily_backup_lock';
 export const DAILY_BACKUP_HOUR = 20;
 
 type BackupPayload = {
@@ -75,6 +76,33 @@ export const saveBackupToFolder = async (directoryUri: string, date = new Date()
   return fileUri;
 };
 
+const dailyFileUriKey = (kind: 'local' | 'googleDrive', date: Date) =>
+  `daily_backup_file_uri_${kind}_${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+const saveDailyBackupToFolder = async (
+  kind: 'local' | 'googleDrive',
+  directoryUri: string,
+  date: Date,
+  payload: BackupPayload,
+): Promise<string> => {
+  const key = dailyFileUriKey(kind, date);
+  const existingFileUri = await AsyncStorage.getItem(key);
+  const content = JSON.stringify(payload, null, 2);
+  if (existingFileUri) {
+    try {
+      await FileSystem.StorageAccessFramework.writeAsStringAsync(existingFileUri, content);
+      return existingFileUri;
+    } catch {
+      await AsyncStorage.removeItem(key);
+    }
+  }
+  const fileName = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}.json`;
+  const fileUri = await FileSystem.StorageAccessFramework.createFileAsync(directoryUri, fileName, 'application/json');
+  await FileSystem.StorageAccessFramework.writeAsStringAsync(fileUri, content);
+  await AsyncStorage.setItem(key, fileUri);
+  return fileUri;
+};
+
 const runDailyBackup = async (requireBackupHour: boolean): Promise<boolean> => {
   const values = await AsyncStorage.multiGet([DAILY_BACKUP_ENABLED_KEY, LOCAL_BACKUP_FOLDER_KEY, GOOGLE_DRIVE_BACKUP_FOLDER_KEY, BACKUP_FOLDER_KEY, DAILY_BACKUP_LAST_DATE_KEY]);
   const enabled = values[0][1];
@@ -84,13 +112,19 @@ const runDailyBackup = async (requireBackupHour: boolean): Promise<boolean> => {
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   if (enabled !== 'true' || (!localFolderUri && !driveFolderUri) || (requireBackupHour && now.getHours() < DAILY_BACKUP_HOUR) || lastDate === today) return false;
+  const lockTime = await AsyncStorage.getItem(DAILY_BACKUP_LOCK_KEY);
+  if (lockTime && Date.now() - Number(lockTime) < 10 * 60 * 1000) return false;
+  await AsyncStorage.setItem(DAILY_BACKUP_LOCK_KEY, String(Date.now()));
   try {
-    if (localFolderUri) await saveBackupToFolder(localFolderUri, new Date());
-    if (driveFolderUri && driveFolderUri !== localFolderUri) await saveBackupToFolder(driveFolderUri, new Date());
+    const payload = await createBackupPayload();
+    if (localFolderUri) await saveDailyBackupToFolder('local', localFolderUri, now, payload);
+    if (driveFolderUri && driveFolderUri !== localFolderUri) await saveDailyBackupToFolder('googleDrive', driveFolderUri, now, payload);
     await AsyncStorage.setItem(DAILY_BACKUP_LAST_DATE_KEY, today);
     return true;
   } catch {
     return false;
+  } finally {
+    await AsyncStorage.removeItem(DAILY_BACKUP_LOCK_KEY);
   }
 };
 

@@ -215,6 +215,23 @@ export const addCustomer = async (customer: Omit<Customer, 'id' | 'createdAt'>) 
   }
 };
 
+/** يحفظ العميل المدخل مباشرة داخل الفاتورة أو يحدّث بياناته إذا كان الهاتف مسجلاً. */
+export const saveCustomerFromInvoice = async (customer: Omit<Customer, 'id' | 'createdAt'>) => {
+  const name = customer.name.trim();
+  const phone = customer.phone.trim();
+  if (!name || !phone) throw new Error('CUSTOMER_DATA_REQUIRED');
+  const customers = await getCustomers();
+  const normalizedPhone = normalizeCustomerPhone(phone);
+  const existing = customers.find(item => normalizedPhone && normalizeCustomerPhone(item.phone) === normalizedPhone);
+  if (existing) {
+    if (existing.name !== name || existing.phone !== phone) {
+      return (await updateCustomer(existing.id, { name, phone })) ?? { ...existing, name, phone };
+    }
+    return existing;
+  }
+  return addCustomer({ ...customer, name, phone });
+};
+
 export const getCustomers = async (): Promise<Customer[]> => {
   try {
     const data = await AsyncStorage.getItem('customers');

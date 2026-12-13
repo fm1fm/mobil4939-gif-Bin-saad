@@ -187,7 +187,7 @@ export default function SettingsScreen() {
           <Action icon="☁️" title="حفظ في Google Drive" hint="يفتح قائمة المشاركة لاختيار تطبيق Google Drive" onPress={() => runAction(shareBackupToGoogleDrive)} last />
         </View>
 
-        <View style={styles.note}><Text style={styles.noteTitle}>ملاحظة مهمة</Text><Text style={styles.noteText}>بعد اختيار المجلدين وتفعيل النسخ، يوقظ Android التطبيق تلقائيًا تقريبًا عند الساعة 8 مساءً لإنشاء النسختين دون فتح الواجهة. قد يؤخر Android الموعد قليلًا بسبب وضع توفير البطارية، ويجب فتح التطبيق مرة واحدة بعد تثبيت النسخة لضبط المنبه ومنح صلاحيات المجلدين.</Text></View>
+        <View style={styles.note}><Text style={styles.noteTitle}>ملاحظة مهمة</Text><Text style={styles.noteText}>بعد اختيار المجلدين وتفعيل النسخ، يوقظ Android التطبيق تلقائيًا تقريبًا عند الساعة 8 مساءً لإنشاء نسخة يومية واحدة من البيانات وكتابتها في الوجهتين دون تكرار. قد يؤخر Android الموعد قليلًا بسبب وضع توفير البطارية، ويجب فتح التطبيق مرة واحدة بعد تثبيت النسخة لضبط المنبه ومنح صلاحيات المجلدين.</Text></View>
         {busy && <Text style={styles.busy}>جارٍ تنفيذ العملية...</Text>}
       </ScrollView>
     </View>

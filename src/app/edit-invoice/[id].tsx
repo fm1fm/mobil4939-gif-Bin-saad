@@ -18,6 +18,7 @@ import {
   getInvoiceById,
   updateInvoice,
   getCustomers,
+  saveCustomerFromInvoice,
   getEquipments,
   Equipment,
   calculateDays,
@@ -113,7 +114,14 @@ export default function EditInvoiceScreen() {
           ? 'active'
           : requestedStatus;
 
+      let customerId = invoice.customerId;
+      if (customerName.trim() && customerPhone.trim()) {
+        const savedCustomer = await saveCustomerFromInvoice({ name: customerName, phone: customerPhone });
+        customerId = savedCustomer.id;
+      }
+
       await updateInvoice(invoice.id, {
+        customerId,
         customerName,
         customerPhone,
         startDate: startDate.toISOString(),

@@ -17,7 +17,7 @@ import { useRouter } from 'expo-router';
 import DateTimePicker from 'react-native-date-picker';
 import {
   addInvoice,
-  addCustomer,
+  saveCustomerFromInvoice,
   normalizeCustomerPhone,
   getCustomers,
   getEquipments,
@@ -176,8 +176,7 @@ export default function CreateInvoiceScreen() {
       if (!selectedCustomer) {
         const cleanName = customName.trim();
         const cleanPhone = customPhone.trim();
-        const existingCustomer = (await getCustomers()).find(customer => normalizeCustomerPhone(customer.phone) === normalizeCustomerPhone(cleanPhone));
-        const savedCustomer = existingCustomer ?? await addCustomer({ name: cleanName, phone: cleanPhone });
+        const savedCustomer = await saveCustomerFromInvoice({ name: cleanName, phone: cleanPhone });
         customerId = savedCustomer.id;
       }
       const invoice = await addInvoice({
